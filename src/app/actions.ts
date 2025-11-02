@@ -1,3 +1,4 @@
+
 "use server"
 
 import { generatePerformanceSummary, type PerformanceSummaryInput } from "@/ai/flows/generate-performance-summary";
@@ -5,9 +6,9 @@ import { generatePerformanceSummary, type PerformanceSummaryInput } from "@/ai/f
 export async function getAiSummary(input: PerformanceSummaryInput) {
     try {
         const result = await generatePerformanceSummary(input);
-        return { success: true, summary: result.summary };
+        return { success: true, insights: result.summary };
     } catch (error) {
         console.error(error);
-        return { success: false, error: "Failed to generate summary." };
+        return { success: false, error: "Failed to generate insights." };
     }
 }

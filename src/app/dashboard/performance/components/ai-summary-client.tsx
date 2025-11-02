@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -24,7 +25,7 @@ type AiSummaryClientProps = {
 export default function AiSummaryClient({ employees, defaultPerformanceData }: AiSummaryClientProps) {
     const [selectedEmployeeId, setSelectedEmployeeId] = useState(employees[0]?.id || "");
     const [performanceData, setPerformanceData] = useState(defaultPerformanceData);
-    const [summary, setSummary] = useState("");
+    const [insights, setInsights] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState("");
 
@@ -32,7 +33,7 @@ export default function AiSummaryClient({ employees, defaultPerformanceData }: A
         e.preventDefault();
         setIsLoading(true);
         setError("");
-        setSummary("");
+        setInsights("");
 
         const selectedEmployee = employees.find(emp => emp.id === selectedEmployeeId);
         if (!selectedEmployee) {
@@ -47,8 +48,8 @@ export default function AiSummaryClient({ employees, defaultPerformanceData }: A
             performanceData: performanceData
         });
 
-        if (result.success && result.summary) {
-            setSummary(result.summary);
+        if (result.success && result.insights) {
+            setInsights(result.insights);
         } else {
             setError(result.error || "An unknown error occurred.");
         }
@@ -90,7 +91,7 @@ export default function AiSummaryClient({ employees, defaultPerformanceData }: A
                 ) : (
                     <Sparkles className="mr-2 h-4 w-4" />
                 )}
-                Generate Summary
+                Generate Insights
             </Button>
             
             {error && (
@@ -100,11 +101,11 @@ export default function AiSummaryClient({ employees, defaultPerformanceData }: A
                 </Alert>
             )}
 
-            {summary && (
+            {insights && (
                 <Alert className="border-primary/50">
                      <Sparkles className="h-4 w-4 text-primary" />
-                    <AlertTitle className="text-primary">AI Generated Summary</AlertTitle>
-                    <AlertDescription className="whitespace-pre-wrap leading-relaxed">{summary}</AlertDescription>
+                    <AlertTitle className="text-primary">AI Performance Insights</AlertTitle>
+                    <AlertDescription className="whitespace-pre-wrap leading-relaxed">{insights}</AlertDescription>
                 </Alert>
             )}
         </form>

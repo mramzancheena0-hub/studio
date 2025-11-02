@@ -1,3 +1,4 @@
+
 import { performanceData, performanceDataForCharts, employees } from "@/lib/data";
 import {
   Card,
@@ -49,9 +50,9 @@ export default function PerformancePage() {
         </Card>
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>AI-Powered Performance Summary</CardTitle>
+            <CardTitle>AI-Powered Performance Insights</CardTitle>
             <CardDescription>
-              Generate a performance summary for an employee using AI.
+              Generate performance insights and suggestions for an employee using AI.
             </CardDescription>
           </CardHeader>
           <CardContent>

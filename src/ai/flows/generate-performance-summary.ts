@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -19,7 +20,7 @@ const PerformanceSummaryInputSchema = z.object({
 export type PerformanceSummaryInput = z.infer<typeof PerformanceSummaryInputSchema>;
 
 const PerformanceSummaryOutputSchema = z.object({
-  summary: z.string().describe("A concise summary of the employee's performance, highlighting key achievements and areas for improvement."),
+  summary: z.string().describe("A concise summary of the employee's performance, highlighting key achievements, areas for improvement, and actionable suggestions."),
 });
 export type PerformanceSummaryOutput = z.infer<typeof PerformanceSummaryOutputSchema>;
 
@@ -31,15 +32,19 @@ const performanceSummaryPrompt = ai.definePrompt({
   name: 'performanceSummaryPrompt',
   input: {schema: PerformanceSummaryInputSchema},
   output: {schema: PerformanceSummaryOutputSchema},
-  prompt: `You are an AI assistant that summarizes employee performance data for performance reviews.
+  prompt: `You are an expert HR analyst AI. Your task is to analyze the provided performance data for an employee and generate a concise, insightful summary.
 
-  Given the following information about an employee, create a concise summary highlighting key achievements and areas for improvement.
+  The summary must:
+  1.  Highlight key achievements and strengths.
+  2.  Identify areas for improvement.
+  3.  Provide specific, actionable suggestions for development (e.g., "Consider pairing with a senior developer on the next project to improve code review skills.").
 
   Employee Name: {{{employeeName}}}
   Employee ID: {{{employeeId}}}
-  Performance Data: {{{performanceData}}}
+  Performance Data:
+  {{{performanceData}}}
 
-  Summary:`,
+  Generate the analysis and suggestions now.`,
 });
 
 const generatePerformanceSummaryFlow = ai.defineFlow(
