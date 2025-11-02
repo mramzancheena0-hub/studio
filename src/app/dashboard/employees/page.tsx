@@ -2,11 +2,14 @@
 'use client';
 
 import Image from 'next/image';
+import * as React from 'react';
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import {
   collection,
   doc,
   deleteDoc,
+  query,
+  where,
 } from 'firebase/firestore';
 
 import { Badge } from '@/components/ui/badge';
@@ -46,13 +49,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import type { Employee } from '@/lib/types';
+import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
+import type { Employee, UserProfile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import React from 'react';
 import { EmployeeForm } from './components/employee-form';
 import { useToast } from '@/hooks/use-toast';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useDoc } from '@/firebase/firestore/use-doc';
 
 function EmployeeTable({
   employees,
@@ -69,168 +71,170 @@ function EmployeeTable({
 }) {
   if (isLoading) {
     return (
-      <Card>
-        <CardContent className="pt-6">
-          <div className="space-y-4">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="flex items-center space-x-4">
-                <Skeleton className="h-12 w-12 rounded-full" />
-                <div className="space-y-2 w-full">
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-4 w-1/2" />
-                </div>
-              </div>
-            ))}
+      <div className="space-y-4">
+        {[...Array(5)].map((_, i) => (
+          <div key={i} className="flex items-center space-x-4">
+            <Skeleton className="h-12 w-12 rounded-full" />
+            <div className="space-y-2 w-full">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
           </div>
-        </CardContent>
-      </Card>
+        ))}
+      </div>
     );
   }
 
   if (!employees || employees.length === 0) {
     return (
-      <Card>
-        <CardContent className="pt-6 text-center text-muted-foreground">
-          No employees found.
-        </CardContent>
-      </Card>
+      <div className="pt-6 text-center text-muted-foreground">
+        No employees found.
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Employee</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="hidden md:table-cell">Department</TableHead>
-              <TableHead className="hidden md:table-cell">Role</TableHead>
-              <TableHead className="hidden md:table-cell">
-                Joining Date
+    <>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Employee</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="hidden md:table-cell">Department</TableHead>
+            <TableHead className="hidden md:table-cell">Role</TableHead>
+            <TableHead className="hidden md:table-cell">
+              Joining Date
+            </TableHead>
+            {canManage && (
+              <TableHead>
+                <span className="sr-only">Actions</span>
               </TableHead>
-              {canManage && (
-                <TableHead>
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {employees.map((employee) => (
-              <TableRow key={employee.id}>
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <Image
-                      src={employee.avatar}
-                      alt={employee.name}
-                      width={40}
-                      height={40}
-                      className="rounded-full object-cover"
-                      data-ai-hint="person face"
-                    />
-                    <div>
-                      <div className="font-medium">{employee.name}</div>
-                      <div className="text-sm text-muted-foreground">
-                        {employee.email}
-                      </div>
+            )}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {employees.map((employee) => (
+            <TableRow key={employee.id}>
+              <TableCell>
+                <div className="flex items-center gap-3">
+                  <Image
+                    src={employee.avatar}
+                    alt={employee.name}
+                    width={40}
+                    height={40}
+                    className="rounded-full object-cover"
+                    data-ai-hint="person face"
+                  />
+                  <div>
+                    <div className="font-medium">{employee.name}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {employee.email}
                     </div>
                   </div>
-                </TableCell>
+                </div>
+              </TableCell>
+              <TableCell>
+                <Badge
+                  variant={
+                    employee.status === 'Active' ? 'default' : 'destructive'
+                  }
+                  className={
+                    employee.status === 'Active'
+                      ? `bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300`
+                      : `bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300`
+                  }
+                >
+                  {employee.status}
+                </Badge>
+              </TableCell>
+              <TableCell className="hidden md:table-cell">
+                {employee.department}
+              </TableCell>
+              <TableCell className="hidden md:table-cell">
+                {employee.role}
+              </TableCell>
+              <TableCell className="hidden md:table-cell">
+                {new Date(employee.joiningDate).toLocaleDateString()}
+              </TableCell>
+              {canManage && (
                 <TableCell>
-                  <Badge
-                    variant={
-                      employee.status === 'Active' ? 'default' : 'destructive'
-                    }
-                    className={
-                      employee.status === 'Active'
-                        ? `bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300`
-                        : `bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300`
-                    }
-                  >
-                    {employee.status}
-                  </Badge>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        aria-haspopup="true"
+                        size="icon"
+                        variant="ghost"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                        <span className="sr-only">Toggle menu</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuItem onClick={() => onEdit(employee)}>
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="text-destructive"
+                        onClick={() => onDelete(employee)}
+                      >
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  {employee.department}
-                </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  {employee.role}
-                </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  {new Date(employee.joiningDate).toLocaleDateString()}
-                </TableCell>
-                {canManage && (
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          aria-haspopup="true"
-                          size="icon"
-                          variant="ghost"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => onEdit(employee)}>
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onClick={() => onDelete(employee)}
-                        >
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                )}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-      <CardFooter>
+              )}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <CardFooter className="pt-6">
         <div className="text-xs text-muted-foreground">
           Showing <strong>1-{employees.length}</strong> of{' '}
           <strong>{employees.length}</strong> employees
         </div>
       </CardFooter>
-    </Card>
+    </>
   );
 }
 
 export default function EmployeesPage() {
   const firestore = useFirestore();
+  const { user } = useUser();
   const { toast } = useToast();
+  
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [employeeToDelete, setEmployeeToDelete] = React.useState<Employee | null>(null);
+  const [activeTab, setActiveTab] = React.useState('all');
+
+  const userProfileRef = useMemoFirebase(
+    () => (user ? doc(firestore, 'users', user.uid) : null),
+    [firestore, user]
+  );
+  const { data: userProfile } = useDoc<UserProfile>(userProfileRef);
 
   const employeesRef = useMemoFirebase(
-    () => collection(firestore, 'employees'),
+    () => (firestore ? collection(firestore, 'employees') : null),
     [firestore]
   );
-  const { data: employees, isLoading } = useCollection<Employee>(employeesRef);
   
-  const { data: userProfile } = useDoc<any>(
-    useMemoFirebase(() => {
-      const { user } = useUser();
-      return user ? doc(firestore, 'users', user.uid) : null;
-    }, [firestore, useUser().user?.uid])
+  const activeEmployeesQuery = useMemoFirebase(
+    () => (employeesRef ? query(employeesRef, where('status', '==', 'Active')) : null),
+    [employeesRef]
   );
 
-  const canManage = userProfile && ['Admin', 'HR'].includes(userProfile.role);
+  const inactiveEmployeesQuery = useMemoFirebase(
+    () => (employeesRef ? query(employeesRef, where('status', '==', 'Inactive')) : null),
+    [employeesRef]
+  );
 
-  const activeEmployees =
-    employees?.filter((e) => e.status === 'Active') || null;
-  const inactiveEmployees =
-    employees?.filter((e) => e.status === 'Inactive') || null;
+  const { data: allEmployees, isLoading: isLoadingAll } = useCollection<Employee>(employeesRef);
+  const { data: activeEmployees, isLoading: isLoadingActive } = useCollection<Employee>(activeEmployeesQuery);
+  const { data: inactiveEmployees, isLoading: isLoadingInactive } = useCollection<Employee>(inactiveEmployeesQuery);
+
+  const canManage = userProfile && ['Admin', 'HR'].includes(userProfile.role);
 
   const handleAddEmployee = () => {
     setSelectedEmployee(null);
@@ -246,54 +250,75 @@ export default function EmployeesPage() {
     setEmployeeToDelete(employee);
   };
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     if (employeeToDelete) {
-      const employeeRef = doc(firestore, 'employees', employeeToDelete.id);
-      deleteDocumentNonBlocking(employeeRef);
-      toast({
-        title: 'Employee Deleted',
-        description: `${employeeToDelete.name} has been removed from the system.`,
-      });
-      setEmployeeToDelete(null);
+      try {
+        const employeeRef = doc(firestore, 'employees', employeeToDelete.id);
+        await deleteDoc(employeeRef);
+        toast({
+          title: 'Employee Deleted',
+          description: `${employeeToDelete.name} has been removed from the system.`,
+        });
+      } catch(error) {
+         toast({
+          variant: 'destructive',
+          title: 'Error Deleting Employee',
+          description: `Could not remove ${employeeToDelete.name}. Please try again.`,
+        });
+        console.error("Error deleting employee:", error)
+      } finally {
+        setEmployeeToDelete(null);
+      }
     }
   };
 
+  const tableData = {
+    all: { employees: allEmployees, isLoading: isLoadingAll },
+    active: { employees: activeEmployees, isLoading: isLoadingActive },
+    inactive: { employees: inactiveEmployees, isLoading: isLoadingInactive },
+  }[activeTab];
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Employees</h2>
-          <p className="text-muted-foreground">
-            Manage your employees and view their details.
-          </p>
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          {canManage && (
-            <Button size="sm" className="gap-1" onClick={handleAddEmployee}>
-              <PlusCircle className="h-3.5 w-3.5" />
-              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                Add Employee
-              </span>
-            </Button>
-          )}
-        </div>
-      </div>
-      <Tabs defaultValue="all">
-        <TabsList>
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="active">Active</TabsTrigger>
-          <TabsTrigger value="inactive">Inactive</TabsTrigger>
-        </TabsList>
-        <TabsContent value="all">
-          <EmployeeTable employees={employees} isLoading={isLoading} onEdit={handleEditEmployee} onDelete={handleDeleteRequest} canManage={canManage ?? false} />
-        </TabsContent>
-        <TabsContent value="active">
-          <EmployeeTable employees={activeEmployees} isLoading={isLoading} onEdit={handleEditEmployee} onDelete={handleDeleteRequest} canManage={canManage ?? false} />
-        </TabsContent>
-        <TabsContent value="inactive">
-          <EmployeeTable employees={inactiveEmployees} isLoading={isLoading} onEdit={handleEditEmployee} onDelete={handleDeleteRequest} canManage={canManage ?? false} />
-        </TabsContent>
-      </Tabs>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-2xl">Employees</CardTitle>
+              <CardDescription>
+                Manage your employees and view their details.
+              </CardDescription>
+            </div>
+            {canManage && (
+              <Button size="sm" className="gap-1" onClick={handleAddEmployee}>
+                <PlusCircle className="h-3.5 w-3.5" />
+                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                  Add Employee
+                </span>
+              </Button>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList>
+              <TabsTrigger value="all">All</TabsTrigger>
+              <TabsTrigger value="active">Active</TabsTrigger>
+              <TabsTrigger value="inactive">Inactive</TabsTrigger>
+            </TabsList>
+            <TabsContent value="all">
+              <EmployeeTable employees={allEmployees} isLoading={isLoadingAll} onEdit={handleEditEmployee} onDelete={handleDeleteRequest} canManage={canManage ?? false} />
+            </TabsContent>
+            <TabsContent value="active">
+              <EmployeeTable employees={activeEmployees} isLoading={isLoadingActive} onEdit={handleEditEmployee} onDelete={handleDeleteRequest} canManage={canManage ?? false} />
+            </TabsContent>
+            <TabsContent value="inactive">
+              <EmployeeTable employees={inactiveEmployees} isLoading={isLoadingInactive} onEdit={handleEditEmployee} onDelete={handleDeleteRequest} canManage={canManage ?? false} />
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+
       {canManage && (
         <EmployeeForm
           isOpen={isFormOpen}
@@ -301,6 +326,7 @@ export default function EmployeesPage() {
           employee={selectedEmployee}
         />
       )}
+
       {employeeToDelete && (
          <AlertDialog open={!!employeeToDelete} onOpenChange={(isOpen) => !isOpen && setEmployeeToDelete(null)}>
           <AlertDialogContent>
@@ -323,5 +349,3 @@ export default function EmployeesPage() {
     </div>
   );
 }
-
-    

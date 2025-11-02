@@ -1,6 +1,7 @@
 
 'use client';
 
+import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -41,10 +42,11 @@ import { format } from 'date-fns';
 import { type Employee } from '@/lib/types';
 import { useFirestore } from '@/firebase';
 import {
-  addDocumentNonBlocking,
-  setDocumentNonBlocking,
-} from '@/firebase/non-blocking-updates';
-import { collection, doc } from 'firebase/firestore';
+  addDoc,
+  collection,
+  doc,
+  setDoc,
+} from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 const employeeFormSchema = z.object({
@@ -90,22 +92,24 @@ export function EmployeeForm({
   });
 
   React.useEffect(() => {
-    if (employee) {
-      form.reset({
-        ...employee,
-        joiningDate: new Date(employee.joiningDate),
-      });
-    } else {
-      form.reset({
-        name: '',
-        email: '',
-        department: '',
-        role: 'Employee',
-        status: 'Active',
-        joiningDate: new Date(),
-        cnic: '',
-        contact: '',
-      });
+    if (isOpen) {
+      if (employee) {
+        form.reset({
+          ...employee,
+          joiningDate: new Date(employee.joiningDate),
+        });
+      } else {
+        form.reset({
+          name: '',
+          email: '',
+          department: '',
+          role: 'Employee',
+          status: 'Active',
+          joiningDate: new Date(),
+          cnic: '',
+          contact: '',
+        });
+      }
     }
   }, [employee, form, isOpen]);
 
@@ -116,14 +120,14 @@ export function EmployeeForm({
       joiningDate: values.joiningDate.toISOString(),
       avatar:
         employee?.avatar ||
-        `https://i.pravatar.cc/150?u=${values.email}`,
+        `https://picsum.photos/seed/${values.email}/150/150`,
     };
 
     try {
       if (employee) {
         // Update existing employee
         const employeeRef = doc(firestore, 'employees', employee.id);
-        setDocumentNonBlocking(employeeRef, employeeData, { merge: true });
+        await setDoc(employeeRef, employeeData, { merge: true });
         toast({
           title: 'Employee Updated',
           description: `${values.name}'s profile has been updated.`,
@@ -131,10 +135,9 @@ export function EmployeeForm({
       } else {
         // Add new employee
         const employeesRef = collection(firestore, 'employees');
-        const newDoc = await addDocumentNonBlocking(employeesRef, employeeData);
+        const newDocRef = await addDoc(employeesRef, employeeData);
         // We need to set the ID for the new document
-        const newEmployeeRef = doc(firestore, 'employees', newDoc.id);
-        setDocumentNonBlocking(newEmployeeRef, { id: newDoc.id }, { merge: true });
+        await setDoc(newDocRef, { id: newDocRef.id }, { merge: true });
         
         toast({
           title: 'Employee Added',
@@ -219,7 +222,7 @@ export function EmployeeForm({
                   <FormLabel>Role</FormLabel>
                   <Select
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -313,7 +316,7 @@ export function EmployeeForm({
                   <FormLabel>Status</FormLabel>
                   <Select
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -350,5 +353,3 @@ export function EmployeeForm({
     </Dialog>
   );
 }
-
-    
