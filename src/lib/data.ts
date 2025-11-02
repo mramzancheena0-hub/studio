@@ -1,4 +1,4 @@
-import type { Employee, Attendance, Performance, Content } from './types';
+import type { Employee, Attendance, Performance, Content, Leave } from './types';
 import { PlaceHolderImages } from './placeholder-images';
 
 export const employees: Employee[] = [
@@ -42,4 +42,12 @@ export const contentLibrary: Content[] = [
   { id: 'CON003', title: 'React Best Practices', type: 'Video', category: 'Training', url: '#', uploadedAt: '2024-03-15', version: 1 },
   { id: 'CON004', title: 'Q3 Company All-Hands', type: 'Image', category: 'Notice', url: '#', uploadedAt: '2024-07-01', version: 1 },
   { id: 'CON005', title: 'How to request time-off', type: 'PDF', category: 'FAQ', url: '#', uploadedAt: '2022-11-30', version: 3 },
+];
+
+export const leaveRequests: Leave[] = [
+  { id: 'LR001', employeeId: 'EMP002', leaveType: 'Annual', startDate: '2024-08-10', endDate: '2024-08-15', status: 'Approved' },
+  { id: 'LR002', employeeId: 'EMP003', leaveType: 'Sick', startDate: '2024-08-01', endDate: '2024-08-02', status: 'Approved' },
+  { id: 'LR003', employeeId: 'EMP001', leaveType: 'Annual', startDate: '2024-09-01', endDate: '2024-09-05', status: 'Pending' },
+  { id: 'LR004', employeeId: 'EMP004', leaveType: 'Maternity', startDate: '2024-10-01', endDate: '2025-01-01', status: 'Pending' },
+  { id: 'LR005', employeeId: 'EMP005', leaveType: 'Unpaid', startDate: '2024-07-25', endDate: '2024-07-26', status: 'Rejected' },
 ];

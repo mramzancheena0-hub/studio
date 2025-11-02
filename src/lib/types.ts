@@ -35,3 +35,12 @@ export type Content = {
   uploadedAt: string;
   version: number;
 };
+
+export type Leave = {
+  id: string;
+  employeeId: string;
+  leaveType: 'Annual' | 'Sick' | 'Maternity' | 'Unpaid';
+  startDate: string;
+  endDate: string;
+  status: 'Pending' | 'Approved' | 'Rejected';
+};
