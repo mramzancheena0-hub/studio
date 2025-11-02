@@ -1,3 +1,4 @@
+
 import type { Employee, Attendance, Performance, Content, Leave, Salary } from './types';
 import placeholderImages from './placeholder-images.json';
 
