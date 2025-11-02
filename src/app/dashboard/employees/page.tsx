@@ -1,8 +1,17 @@
-import Image from "next/image"
-import { MoreHorizontal, PlusCircle } from "lucide-react"
+'use client';
 
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import Image from 'next/image';
+import { MoreHorizontal, PlusCircle } from 'lucide-react';
+import {
+  collection,
+  query,
+  where,
+  Firestore,
+  CollectionReference,
+} from 'firebase/firestore';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -10,14 +19,14 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from '@/components/ui/dropdown-menu';
 import {
   Table,
   TableBody,
@@ -25,16 +34,49 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { employees } from "@/lib/data"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs"
+} from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import type { Employee } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
-function EmployeeTable({ employeesToShow }: { employeesToShow: typeof employees }) {
+function EmployeeTable({
+  employees,
+  isLoading,
+}: {
+  employees: Employee[] | null;
+  isLoading: boolean;
+}) {
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="pt-6">
+          <div className="space-y-4">
+            {[...Array(5)].map((_, i) => (
+              <div key={i} className="flex items-center space-x-4">
+                <Skeleton className="h-12 w-12 rounded-full" />
+                <div className="space-y-2 w-full">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-4 w-1/2" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!employees) {
+    return (
+      <Card>
+        <CardContent className="pt-6 text-center text-muted-foreground">
+          No employees found.
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <CardContent className="pt-6">
@@ -43,12 +85,8 @@ function EmployeeTable({ employeesToShow }: { employeesToShow: typeof employees 
             <TableRow>
               <TableHead>Employee</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="hidden md:table-cell">
-                Department
-              </TableHead>
-              <TableHead className="hidden md:table-cell">
-                Role
-              </TableHead>
+              <TableHead className="hidden md:table-cell">Department</TableHead>
+              <TableHead className="hidden md:table-cell">Role</TableHead>
               <TableHead className="hidden md:table-cell">
                 Joining Date
               </TableHead>
@@ -58,7 +96,7 @@ function EmployeeTable({ employeesToShow }: { employeesToShow: typeof employees 
             </TableRow>
           </TableHeader>
           <TableBody>
-            {employeesToShow.map((employee) => (
+            {employees.map((employee) => (
               <TableRow key={employee.id}>
                 <TableCell>
                   <div className="flex items-center gap-3">
@@ -72,12 +110,25 @@ function EmployeeTable({ employeesToShow }: { employeesToShow: typeof employees 
                     />
                     <div>
                       <div className="font-medium">{employee.name}</div>
-                      <div className="text-sm text-muted-foreground">{employee.email}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {employee.email}
+                      </div>
                     </div>
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge className={employee.status === 'Active' ? `bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300` : `bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300`} variant={employee.status === 'Active' ? 'default' : 'destructive'}>{employee.status}</Badge>
+                  <Badge
+                    className={
+                      employee.status === 'Active'
+                        ? `bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300`
+                        : `bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300`
+                    }
+                    variant={
+                      employee.status === 'Active' ? 'default' : 'destructive'
+                    }
+                  >
+                    {employee.status}
+                  </Badge>
                 </TableCell>
                 <TableCell className="hidden md:table-cell">
                   {employee.department}
@@ -103,7 +154,9 @@ function EmployeeTable({ employeesToShow }: { employeesToShow: typeof employees 
                     <DropdownMenuContent align="end">
                       <DropdownMenuLabel>Actions</DropdownMenuLabel>
                       <DropdownMenuItem>Edit</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive">
+                        Delete
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
@@ -114,24 +167,36 @@ function EmployeeTable({ employeesToShow }: { employeesToShow: typeof employees 
       </CardContent>
       <CardFooter>
         <div className="text-xs text-muted-foreground">
-          Showing <strong>1-{employeesToShow.length}</strong> of <strong>{employees.length}</strong> employees
+          Showing <strong>1-{employees.length}</strong> of{' '}
+          <strong>{employees.length}</strong> employees
         </div>
       </CardFooter>
     </Card>
-  )
+  );
 }
 
-
 export default function EmployeesPage() {
-  const activeEmployees = employees.filter(e => e.status === 'Active');
-  const inactiveEmployees = employees.filter(e => e.status === 'Inactive');
+  const firestore = useFirestore();
+
+  const employeesRef = useMemoFirebase(
+    () => collection(firestore, 'employees'),
+    [firestore]
+  );
+  const { data: employees, isLoading } = useCollection<Employee>(employeesRef);
+
+  const activeEmployees =
+    employees?.filter((e) => e.status === 'Active') || null;
+  const inactiveEmployees =
+    employees?.filter((e) => e.status === 'Inactive') || null;
 
   return (
     <div className="space-y-4">
-       <div className="flex items-center">
+      <div className="flex items-center">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Employees</h2>
-          <p className="text-muted-foreground">Manage your employees and view their details.</p>
+          <p className="text-muted-foreground">
+            Manage your employees and view their details.
+          </p>
         </div>
         <div className="ml-auto flex items-center gap-2">
           <Button size="sm" variant="outline">
@@ -152,15 +217,15 @@ export default function EmployeesPage() {
           <TabsTrigger value="inactive">Inactive</TabsTrigger>
         </TabsList>
         <TabsContent value="all">
-          <EmployeeTable employeesToShow={employees} />
+          <EmployeeTable employees={employees} isLoading={isLoading} />
         </TabsContent>
         <TabsContent value="active">
-          <EmployeeTable employeesToShow={activeEmployees} />
+          <EmployeeTable employees={activeEmployees} isLoading={isLoading} />
         </TabsContent>
         <TabsContent value="inactive">
-          <EmployeeTable employeesToShow={inactiveEmployees} />
+          <EmployeeTable employees={inactiveEmployees} isLoading={isLoading} />
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }

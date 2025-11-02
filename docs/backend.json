@@ -43,45 +43,45 @@
           "type": "string",
           "description": "Unique identifier for the Employee entity."
         },
-        "firstName": {
+        "name": {
           "type": "string",
-          "description": "The employee's first name."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "The employee's last name."
+          "description": "The employee's full name."
         },
         "email": {
           "type": "string",
           "description": "The employee's email address.",
           "format": "email"
         },
-        "phoneNumber": {
+        "avatar": {
           "type": "string",
-          "description": "The employee's phone number."
+          "description": "URL to the employee's avatar image.",
+          "format": "uri"
         },
-        "departmentId": {
+        "department": {
           "type": "string",
-          "description": "Reference to Department. (Relationship: Department 1:N Employee)"
+          "description": "The department the employee belongs to."
         },
-        "hireDate": {
+        "role": {
           "type": "string",
-          "description": "The date the employee was hired.",
+          "enum": ["Admin", "HR", "Team Leader", "Employee", "IT Support"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Inactive"]
+        },
+        "joiningDate": {
+          "type": "string",
           "format": "date-time"
-        },
-        "active": {
-          "type": "boolean",
-          "description": "Indicates whether the employee is currently active."
         }
       },
       "required": [
         "id",
-        "firstName",
-        "lastName",
+        "name",
         "email",
-        "departmentId",
-        "hireDate",
-        "active"
+        "department",
+        "role",
+        "status",
+        "joiningDate"
       ]
     },
     "Department": {
@@ -272,7 +272,7 @@
   },
   "firestore": {
     "structure": [
-       {
+      {
         "path": "/users/{userId}",
         "definition": {
           "entityName": "UserProfile",
@@ -287,18 +287,14 @@
         }
       },
       {
-        "path": "/users/{userId}/employees/{employeeId}",
+        "path": "/employees/{employeeId}",
         "definition": {
           "entityName": "Employee",
           "schema": {
             "$ref": "#/backend/entities/Employee"
           },
-          "description": "Stores employee profiles, nested under each user for individual ownership. Includes denormalized fields for authorization independence. This structure supports listing employees by ID.",
+          "description": "Stores employee profiles. This structure supports listing all employees.",
           "params": [
-            {
-              "name": "userId",
-              "description": "The ID of the user."
-            },
             {
               "name": "employeeId",
               "description": "The ID of the employee."
