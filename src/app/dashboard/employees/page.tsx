@@ -1,13 +1,12 @@
+
 'use client';
 
 import Image from 'next/image';
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import {
   collection,
-  query,
-  where,
-  Firestore,
-  CollectionReference,
+  doc,
+  deleteDoc,
 } from 'firebase/firestore';
 
 import { Badge } from '@/components/ui/badge';
@@ -25,6 +24,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -36,16 +36,36 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import type { Employee } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import React from 'react';
+import { EmployeeForm } from './components/employee-form';
+import { useToast } from '@/hooks/use-toast';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 function EmployeeTable({
   employees,
   isLoading,
+  onEdit,
+  onDelete,
+  canManage,
 }: {
   employees: Employee[] | null;
   isLoading: boolean;
+  onEdit: (employee: Employee) => void;
+  onDelete: (employee: Employee) => void;
+  canManage: boolean;
 }) {
   if (isLoading) {
     return (
@@ -67,7 +87,7 @@ function EmployeeTable({
     );
   }
 
-  if (!employees) {
+  if (!employees || employees.length === 0) {
     return (
       <Card>
         <CardContent className="pt-6 text-center text-muted-foreground">
@@ -90,9 +110,11 @@ function EmployeeTable({
               <TableHead className="hidden md:table-cell">
                 Joining Date
               </TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
+              {canManage && (
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -118,13 +140,13 @@ function EmployeeTable({
                 </TableCell>
                 <TableCell>
                   <Badge
+                    variant={
+                      employee.status === 'Active' ? 'default' : 'destructive'
+                    }
                     className={
                       employee.status === 'Active'
                         ? `bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300`
                         : `bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300`
-                    }
-                    variant={
-                      employee.status === 'Active' ? 'default' : 'destructive'
                     }
                   >
                     {employee.status}
@@ -139,27 +161,35 @@ function EmployeeTable({
                 <TableCell className="hidden md:table-cell">
                   {new Date(employee.joiningDate).toLocaleDateString()}
                 </TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        aria-haspopup="true"
-                        size="icon"
-                        variant="ghost"
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">Toggle menu</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuItem>Edit</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
+                {canManage && (
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          aria-haspopup="true"
+                          size="icon"
+                          variant="ghost"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                          <span className="sr-only">Toggle menu</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuItem onClick={() => onEdit(employee)}>
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-destructive"
+                          onClick={() => onDelete(employee)}
+                        >
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>
@@ -177,17 +207,56 @@ function EmployeeTable({
 
 export default function EmployeesPage() {
   const firestore = useFirestore();
+  const { toast } = useToast();
+  const [isFormOpen, setIsFormOpen] = React.useState(false);
+  const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
+  const [employeeToDelete, setEmployeeToDelete] = React.useState<Employee | null>(null);
 
   const employeesRef = useMemoFirebase(
     () => collection(firestore, 'employees'),
     [firestore]
   );
   const { data: employees, isLoading } = useCollection<Employee>(employeesRef);
+  
+  const { data: userProfile } = useDoc<any>(
+    useMemoFirebase(() => {
+      const { user } = useUser();
+      return user ? doc(firestore, 'users', user.uid) : null;
+    }, [firestore, useUser().user?.uid])
+  );
+
+  const canManage = userProfile && ['Admin', 'HR'].includes(userProfile.role);
 
   const activeEmployees =
     employees?.filter((e) => e.status === 'Active') || null;
   const inactiveEmployees =
     employees?.filter((e) => e.status === 'Inactive') || null;
+
+  const handleAddEmployee = () => {
+    setSelectedEmployee(null);
+    setIsFormOpen(true);
+  };
+
+  const handleEditEmployee = (employee: Employee) => {
+    setSelectedEmployee(employee);
+    setIsFormOpen(true);
+  };
+  
+  const handleDeleteRequest = (employee: Employee) => {
+    setEmployeeToDelete(employee);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (employeeToDelete) {
+      const employeeRef = doc(firestore, 'employees', employeeToDelete.id);
+      deleteDocumentNonBlocking(employeeRef);
+      toast({
+        title: 'Employee Deleted',
+        description: `${employeeToDelete.name} has been removed from the system.`,
+      });
+      setEmployeeToDelete(null);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -199,15 +268,14 @@ export default function EmployeesPage() {
           </p>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <Button size="sm" variant="outline">
-            Export
-          </Button>
-          <Button size="sm" className="gap-1">
-            <PlusCircle className="h-3.5 w-3.5" />
-            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-              Add Employee
-            </span>
-          </Button>
+          {canManage && (
+            <Button size="sm" className="gap-1" onClick={handleAddEmployee}>
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                Add Employee
+              </span>
+            </Button>
+          )}
         </div>
       </div>
       <Tabs defaultValue="all">
@@ -217,15 +285,43 @@ export default function EmployeesPage() {
           <TabsTrigger value="inactive">Inactive</TabsTrigger>
         </TabsList>
         <TabsContent value="all">
-          <EmployeeTable employees={employees} isLoading={isLoading} />
+          <EmployeeTable employees={employees} isLoading={isLoading} onEdit={handleEditEmployee} onDelete={handleDeleteRequest} canManage={canManage ?? false} />
         </TabsContent>
         <TabsContent value="active">
-          <EmployeeTable employees={activeEmployees} isLoading={isLoading} />
+          <EmployeeTable employees={activeEmployees} isLoading={isLoading} onEdit={handleEditEmployee} onDelete={handleDeleteRequest} canManage={canManage ?? false} />
         </TabsContent>
         <TabsContent value="inactive">
-          <EmployeeTable employees={inactiveEmployees} isLoading={isLoading} />
+          <EmployeeTable employees={inactiveEmployees} isLoading={isLoading} onEdit={handleEditEmployee} onDelete={handleDeleteRequest} canManage={canManage ?? false} />
         </TabsContent>
       </Tabs>
+      {canManage && (
+        <EmployeeForm
+          isOpen={isFormOpen}
+          onOpenChange={setIsFormOpen}
+          employee={selectedEmployee}
+        />
+      )}
+      {employeeToDelete && (
+         <AlertDialog open={!!employeeToDelete} onOpenChange={(isOpen) => !isOpen && setEmployeeToDelete(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete the employee profile for{' '}
+                <strong>{employeeToDelete.name}</strong>.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setEmployeeToDelete(null)}>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive hover:bg-destructive/90">
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
 }
+
+    

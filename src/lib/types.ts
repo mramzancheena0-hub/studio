@@ -16,6 +16,8 @@ export type Employee = {
   role: 'Admin' | 'HR' | 'Team Leader' | 'Employee' | 'IT Support';
   status: 'Active' | 'Inactive';
   joiningDate: string;
+  cnic?: string;
+  contact?: string;
 };
 
 export type Attendance = {
@@ -53,3 +55,5 @@ export type Leave = {
   endDate: string;
   status: 'Pending' | 'Approved' | 'Rejected';
 };
+
+    
