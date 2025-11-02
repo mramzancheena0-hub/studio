@@ -99,7 +99,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const navItems = useMemo(() => {
     if (!userProfile) return [];
-    return allNavItems.filter(item => item.roles.includes(userProfile.role));
+    
+    const roleDashboardHref = `/dashboard/${userProfile.role.toLowerCase().replace(' ', '-')}`;
+
+    return allNavItems.map(item => {
+        if (item.label === 'Dashboard') {
+            return { ...item, href: roleDashboardHref };
+        }
+        return item;
+    }).filter(item => item.roles.includes(userProfile.role));
   }, [userProfile]);
 
   if (isUserLoading || isProfileLoading) {
@@ -136,11 +144,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
-            {navItems.map((item) => (
+             {navItems.map((item) => (
               <SidebarMenuItem key={item.label}>
-                <Link href={item.href} asChild>
+                <Link href={item.href} legacyBehavior passHref>
                   <SidebarMenuButton
-                    isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/dashboard')}
+                    as="a"
+                    isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href.split('/').length > 2) }
                     tooltip={item.label}
                   >
                     <item.icon />
