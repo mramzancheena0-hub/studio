@@ -26,7 +26,7 @@ export type Attendance = {
   employeeId: string;
   employeeName: string;
   date: string;
-  checkIn: string | null;
+  checkIn: string;
   checkOut: string | null;
   status: 'Present' | 'Absent' | 'On Leave';
 };

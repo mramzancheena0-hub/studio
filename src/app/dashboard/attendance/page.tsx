@@ -9,10 +9,11 @@ import { attendanceRecords as mockAttendanceRecords } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, Timestamp, doc } from 'firebase/firestore';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection, query, where, Timestamp, doc, addDoc } from 'firebase/firestore';
+import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import type { Attendance } from '@/lib/types';
 import { format } from 'date-fns';
+import { Loader2 } from 'lucide-react';
 
 export default function AttendancePage() {
     const { user } = useUser();
@@ -41,25 +42,34 @@ export default function AttendancePage() {
         return () => clearInterval(timer);
     }, []);
 
-    const handleCheckIn = () => {
+    const handleCheckIn = async () => {
         if (!user || !attendanceCollectionRef) return;
 
         const newRecord = {
             date: todayStr,
-            checkIn: Timestamp.now().toDate().toISOString(),
+            checkIn: new Date().toISOString(),
             checkOut: null,
             status: 'Present',
             employeeId: user.uid,
             employeeName: user.displayName || 'Unknown User'
         };
 
-        const docRef = doc(attendanceCollectionRef);
-        setDocumentNonBlocking(docRef, { ...newRecord, id: docRef.id }, { merge: true });
-
-        toast({
-            title: "Checked In",
-            description: `You checked in at ${new Date().toLocaleTimeString()}.`,
-        });
+        try {
+            const newDocRef = doc(attendanceCollectionRef);
+            await setDocumentNonBlocking(docRef, { ...newRecord, id: newDocRef.id }, { merge: true });
+            
+            toast({
+                title: "Checked In",
+                description: `You checked in at ${new Date().toLocaleTimeString()}.`,
+            });
+        } catch (error) {
+             toast({
+                variant: 'destructive',
+                title: "Error",
+                description: "Failed to check in.",
+            });
+            console.error("Check-in error:", error);
+        }
     }
 
     const handleCheckOut = () => {
@@ -67,7 +77,7 @@ export default function AttendancePage() {
         
         const docRef = doc(firestore, 'users', user.uid, 'attendanceRecords', todaysRecord.id);
 
-        setDocumentNonBlocking(docRef, { checkOut: Timestamp.now().toDate().toISOString() }, { merge: true });
+        updateDocumentNonBlocking(docRef, { checkOut: new Date().toISOString() });
 
         toast({
             title: "Checked Out",
@@ -104,19 +114,24 @@ export default function AttendancePage() {
                     </div>
                 </CardHeader>
                 <CardContent className="flex items-center gap-4">
-                    {!todaysRecord ? (
-                        <Button size="lg" onClick={handleCheckIn} disabled={isLoading}>
-                            {isLoading ? 'Loading...' : 'Check-in'}
+                    {isLoading ? (
+                         <Button size="lg" disabled>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Loading...
+                        </Button>
+                    ) : !todaysRecord ? (
+                        <Button size="lg" onClick={handleCheckIn}>
+                            Check-in
                         </Button>
                     ) : (
                         <Button size="lg" variant="outline" onClick={handleCheckOut} disabled={!!todaysRecord.checkOut}>
                             {todaysRecord.checkOut ? 'Checked Out' : 'Check-out'}
                         </Button>
                     )}
-                    {isCheckedIn && (
+                    {isCheckedIn && todaysRecord?.checkIn && (
                          <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
                              <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-                             <p className="text-sm font-medium">You are currently checked in since {new Date(todaysRecord.checkIn!).toLocaleTimeString()}.</p>
+                             <p className="text-sm font-medium">You are currently checked in since {new Date(todaysRecord.checkIn).toLocaleTimeString()}.</p>
                          </div>
                     )}
                      {todaysRecord?.checkOut && (
