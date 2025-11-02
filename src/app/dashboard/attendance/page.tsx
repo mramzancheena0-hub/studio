@@ -1,17 +1,40 @@
+
 "use client"
 
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
-import { attendanceRecords } from "@/lib/data";
+import { attendanceRecords as mockAttendanceRecords } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, Timestamp, doc } from 'firebase/firestore';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import type { Attendance } from '@/lib/types';
+import { format } from 'date-fns';
 
 export default function AttendancePage() {
-    const [isCheckedIn, setIsCheckedIn] = useState(false);
-    const [time, setTime] = useState(new Date());
+    const { user } = useUser();
+    const firestore = useFirestore();
     const { toast } = useToast();
+    
+    const [time, setTime] = useState(new Date());
+
+    const todayStr = format(new Date(), 'yyyy-MM-dd');
+
+    const attendanceCollectionRef = useMemoFirebase(() => 
+        user ? collection(firestore, 'users', user.uid, 'attendanceRecords') : null
+    , [user, firestore]);
+
+    const todayAttendanceQuery = useMemoFirebase(() => 
+        attendanceCollectionRef ? query(attendanceCollectionRef, where("date", "==", todayStr)) : null
+    , [attendanceCollectionRef, todayStr]);
+
+    const { data: todayAttendance, isLoading } = useCollection<Attendance>(todayAttendanceQuery);
+
+    const todaysRecord = todayAttendance?.[0];
+    const isCheckedIn = !!todaysRecord && !todaysRecord.checkOut;
 
     useEffect(() => {
         const timer = setInterval(() => setTime(new Date()), 1000);
@@ -19,7 +42,20 @@ export default function AttendancePage() {
     }, []);
 
     const handleCheckIn = () => {
-        setIsCheckedIn(true);
+        if (!user || !attendanceCollectionRef) return;
+
+        const newRecord = {
+            date: todayStr,
+            checkIn: Timestamp.now().toDate().toISOString(),
+            checkOut: null,
+            status: 'Present',
+            employeeId: user.uid,
+            employeeName: user.displayName || 'Unknown User'
+        };
+
+        const docRef = doc(attendanceCollectionRef);
+        setDocumentNonBlocking(docRef, { ...newRecord, id: docRef.id }, { merge: true });
+
         toast({
             title: "Checked In",
             description: `You checked in at ${new Date().toLocaleTimeString()}.`,
@@ -27,7 +63,12 @@ export default function AttendancePage() {
     }
 
     const handleCheckOut = () => {
-        setIsCheckedIn(false);
+        if (!user || !todaysRecord) return;
+        
+        const docRef = doc(firestore, 'users', user.uid, 'attendanceRecords', todaysRecord.id);
+
+        setDocumentNonBlocking(docRef, { checkOut: Timestamp.now().toDate().toISOString() }, { merge: true });
+
         toast({
             title: "Checked Out",
             description: `You checked out at ${new Date().toLocaleTimeString()}.`,
@@ -63,15 +104,24 @@ export default function AttendancePage() {
                     </div>
                 </CardHeader>
                 <CardContent className="flex items-center gap-4">
-                    {!isCheckedIn ? (
-                        <Button size="lg" onClick={handleCheckIn}>Check-in</Button>
+                    {!todaysRecord ? (
+                        <Button size="lg" onClick={handleCheckIn} disabled={isLoading}>
+                            {isLoading ? 'Loading...' : 'Check-in'}
+                        </Button>
                     ) : (
-                        <Button size="lg" variant="outline" onClick={handleCheckOut}>Check-out</Button>
+                        <Button size="lg" variant="outline" onClick={handleCheckOut} disabled={!!todaysRecord.checkOut}>
+                            {todaysRecord.checkOut ? 'Checked Out' : 'Check-out'}
+                        </Button>
                     )}
                     {isCheckedIn && (
                          <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
                              <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-                             <p className="text-sm font-medium">You are currently checked in.</p>
+                             <p className="text-sm font-medium">You are currently checked in since {new Date(todaysRecord.checkIn!).toLocaleTimeString()}.</p>
+                         </div>
+                    )}
+                     {todaysRecord?.checkOut && (
+                         <div className="flex items-center gap-2 text-muted-foreground">
+                             <p className="text-sm font-medium">Checked out at {new Date(todaysRecord.checkOut).toLocaleTimeString()}.</p>
                          </div>
                     )}
                 </CardContent>
@@ -93,11 +143,11 @@ export default function AttendancePage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {attendanceRecords.map(record => (
+                            {mockAttendanceRecords.map(record => (
                                 <TableRow key={record.id}>
                                     <TableCell className="font-medium">{record.employeeName}</TableCell>
-                                    <TableCell>{record.checkIn || 'N/A'}</TableCell>
-                                    <TableCell>{record.checkOut || 'N/A'}</TableCell>
+                                    <TableCell>{record.checkIn ? format(new Date(record.checkIn), 'p') : 'N/A'}</TableCell>
+                                    <TableCell>{record.checkOut ? format(new Date(record.checkOut), 'p') : 'N/A'}</TableCell>
                                     <TableCell className="text-right">
                                         <Badge variant={getBadgeVariant(record.status)}>
                                             {record.status}
