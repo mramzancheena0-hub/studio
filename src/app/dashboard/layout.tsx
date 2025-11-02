@@ -75,8 +75,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <SidebarMenu>
             {navItems.map((item) => (
               <SidebarMenuItem key={item.label}>
-                <Link href={item.href} asChild>
+                <Link href={item.href} legacyBehavior passHref>
                   <SidebarMenuButton
+                    as="a"
                     isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/dashboard')}
                     tooltip={item.label}
                   >
