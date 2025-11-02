@@ -68,7 +68,7 @@ const allNavItems = [
   { href: '/dashboard/employees', icon: Users, label: 'Employees', roles: ['Admin', 'HR', 'Team Leader'] },
   { href: '/dashboard/attendance', icon: Calendar, label: 'Attendance', roles: ['Admin', 'HR', 'Team Leader', 'Employee'] },
   { href: '/dashboard/leaves', icon: CalendarOff, label: 'Leaves', roles: ['Admin', 'HR', 'Team Leader', 'Employee'] },
-  { href: '/dashboard/performance', icon: BarChart2, label: 'Performance', roles: ['Admin', 'HR', 'Team Leader'] },
+  { href: '~/app/dashboard/performance', icon: BarChart2, label: 'Performance', roles: ['Admin', 'HR', 'Team Leader'] },
   { href: '/dashboard/salary', icon: DollarSign, label: 'Salary', roles: ['Admin', 'HR'] },
   { href: '/dashboard/content', icon: Folder, label: 'Content', roles: ['Admin', 'HR', 'IT Support'] },
 ];
@@ -148,11 +148,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               <SidebarMenuItem key={item.label}>
                 <Link href={item.href} asChild>
                   <SidebarMenuButton
+                    asChild
                     isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href.split('/').length > 2) }
                     tooltip={item.label}
                   >
-                    <item.icon />
-                    <span>{item.label}</span>
+                    <a>
+                      <item.icon />
+                      <span>{item.label}</span>
+                    </a>
                   </SidebarMenuButton>
                 </Link>
               </SidebarMenuItem>
