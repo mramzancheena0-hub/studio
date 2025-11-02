@@ -5,7 +5,6 @@ import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
-import { attendanceRecords as mockAttendanceRecords } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -24,15 +23,22 @@ export default function AttendancePage() {
 
     const todayStr = format(new Date(), 'yyyy-MM-dd');
 
-    const attendanceCollectionRef = useMemoFirebase(() => 
+    const userAttendanceCollectionRef = useMemoFirebase(() => 
         user ? collection(firestore, 'users', user.uid, 'attendanceRecords') : null
     , [user, firestore]);
 
     const todayAttendanceQuery = useMemoFirebase(() => 
-        attendanceCollectionRef ? query(attendanceCollectionRef, where("date", "==", todayStr)) : null
-    , [attendanceCollectionRef, todayStr]);
+        userAttendanceCollectionRef ? query(userAttendanceCollectionRef, where("date", "==", todayStr)) : null
+    , [userAttendanceCollectionRef, todayStr]);
 
     const { data: todayAttendance, isLoading } = useCollection<Attendance>(todayAttendanceQuery);
+
+    const teamAttendanceCollectionRef = useMemoFirebase(() => 
+        firestore ? collection(firestore, 'users', 'allUsers', 'attendanceRecords') : null
+    , [firestore]);
+
+    const { data: teamAttendanceRecords, isLoading: teamIsLoading } = useCollection<Attendance>(teamAttendanceCollectionRef ? query(teamAttendanceCollectionRef, where("date", "==", todayStr)) : null);
+
 
     const todaysRecord = todayAttendance?.[0];
     const isCheckedIn = !!todaysRecord && !todaysRecord.checkOut;
@@ -43,7 +49,7 @@ export default function AttendancePage() {
     }, []);
 
     const handleCheckIn = async () => {
-        if (!user || !attendanceCollectionRef) return;
+        if (!user || !userAttendanceCollectionRef) return;
 
         const newRecord = {
             date: todayStr,
@@ -55,8 +61,8 @@ export default function AttendancePage() {
         };
 
         try {
-            const newDocRef = doc(attendanceCollectionRef);
-            await setDocumentNonBlocking(docRef, { ...newRecord, id: newDocRef.id }, { merge: true });
+            const newDocRef = doc(userAttendanceCollectionRef);
+            await setDocumentNonBlocking(newDocRef, { ...newRecord, id: newDocRef.id }, { merge: true });
             
             toast({
                 title: "Checked In",
@@ -158,18 +164,32 @@ export default function AttendancePage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {mockAttendanceRecords.map(record => (
-                                <TableRow key={record.id}>
-                                    <TableCell className="font-medium">{record.employeeName}</TableCell>
-                                    <TableCell>{record.checkIn ? format(new Date(record.checkIn), 'p') : 'N/A'}</TableCell>
-                                    <TableCell>{record.checkOut ? format(new Date(record.checkOut), 'p') : 'N/A'}</TableCell>
-                                    <TableCell className="text-right">
-                                        <Badge variant={getBadgeVariant(record.status)}>
-                                            {record.status}
-                                        </Badge>
+                            {teamIsLoading ? (
+                                <TableRow>
+                                    <TableCell colSpan={4} className="text-center">
+                                        <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
                                     </TableCell>
                                 </TableRow>
-                            ))}
+                            ) : teamAttendanceRecords && teamAttendanceRecords.length > 0 ? (
+                                teamAttendanceRecords.map(record => (
+                                    <TableRow key={record.id}>
+                                        <TableCell className="font-medium">{record.employeeName}</TableCell>
+                                        <TableCell>{record.checkIn ? format(new Date(record.checkIn), 'p') : 'N/A'}</TableCell>
+                                        <TableCell>{record.checkOut ? format(new Date(record.checkOut), 'p') : 'N/A'}</TableCell>
+                                        <TableCell className="text-right">
+                                            <Badge variant={getBadgeVariant(record.status)}>
+                                                {record.status}
+                                            </Badge>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={4} className="text-center text-muted-foreground">
+                                        No attendance records for today.
+                                    </TableCell>
+                                </TableRow>
+                            )}
                         </TableBody>
                     </Table>
                 </CardContent>

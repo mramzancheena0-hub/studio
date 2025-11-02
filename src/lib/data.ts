@@ -14,10 +14,10 @@ export const employees: Employee[] = [
 ];
 
 export const attendanceRecords: Attendance[] = [
-  { id: 'ATT001', employeeId: 'EMP001', employeeName: 'Alice Johnson', date: '2024-07-29', checkIn: '09:05', checkOut: '17:30', status: 'Present' },
-  { id: 'ATT002', employeeId: 'EMP002', employeeName: 'Bob Williams', date: '2024-07-29', checkIn: '09:00', checkOut: '17:35', status: 'Present' },
+  { id: 'ATT001', employeeId: 'EMP001', employeeName: 'Alice Johnson', date: '2024-07-29', checkIn: new Date('2024-07-29T09:05:00').toISOString(), checkOut: new Date('2024-07-29T17:30:00').toISOString(), status: 'Present' },
+  { id: 'ATT002', employeeId: 'EMP002', employeeName: 'Bob Williams', date: '2024-07-29', checkIn: new Date('2024-07-29T09:00:00').toISOString(), checkOut: new Date('2024-07-29T17:35:00').toISOString(), status: 'Present' },
   { id: 'ATT003', employeeId: 'EMP003', employeeName: 'Charlie Brown', date: '2024-07-29', checkIn: null, checkOut: null, status: 'On Leave' },
-  { id: 'ATT004', employeeId: 'EMP004', employeeName: 'Diana Miller', date: '2024-07-29', checkIn: '08:55', checkOut: '17:25', status: 'Present' },
+  { id: 'ATT004', employeeId: 'EMP004', employeeName: 'Diana Miller', date: '2024-07-29', checkIn: new Date('2024-07-29T08:55:00').toISOString(), checkOut: new Date('2024-07-29T17:25:00').toISOString(), status: 'Present' },
 ];
 
 export const performanceData: Performance[] = [
