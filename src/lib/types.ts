@@ -1,3 +1,11 @@
+export type UserProfile = {
+  id: string;
+  name: string;
+  email: string;
+  avatar: string;
+  role: 'Admin' | 'HR' | 'Team Leader' | 'Employee' | 'IT Support';
+};
+
 export type Employee = {
   id: string;
   name: string;

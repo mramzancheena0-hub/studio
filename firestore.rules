@@ -1,172 +1,79 @@
-/**
- * @file Firestore Security Rules for 'fine web development'
- *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user-specific data,
- * and a public-read, owner-write model for general content.  Database-Based Access Control (DBAC) via the `/roles_admin/{userId}` collection confers unrestricted access.
- *
- * Data Structure:
- * - User-specific data (employees, attendance, reviews, salary slips) is nested under `/users/{userId}`.
- * - General content is stored in the top-level `/content/{contentId}` collection.
- * - Admin privileges are determined by the presence of a document in the `/roles_admin/{userId}` collection.
- *
- * Key Security Decisions:
- * - User listing is generally disallowed except where explicitly needed (e.g., content).
- * - Data types are NOT strictly validated in this prototyping phase.
- * - The existence of documents is explicitly checked before any update or delete operation to prevent accidental destructive operations.
- *
- * Denormalization for Authorization:
- * - Employee and other user-specific data is nested under the user ID, avoiding costly `get()` calls to verify ownership.
- */
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Checks if the requesting user is signed in.
-     * @path N/A (Helper function)
-     * @allow N/A (Helper function)
-     * @deny N/A (Helper function)
-     * @principle Requires a verified user identity for secure operations.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * @description Checks if the requesting user is the owner of the document, based on the provided userId.
-     * @path N/A (Helper function)
-     * @allow N/A (Helper function)
-     * @deny N/A (Helper function)
-     * @principle Enforces document ownership for access control.
-     */
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
 
-        /**
-     * @description Checks if the requesting user is the owner of the EXISTING document, based on the provided userId, and that the document exists.
-     * @path N/A (Helper function)
-     * @allow N/A (Helper function)
-     * @deny N/A (Helper function)
-     * @principle Enforces document ownership and existence for secure update and delete operations.
-     */
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
 
-    /**
-     * @description Checks if the requesting user has admin privileges.
-     * @path N/A (Helper function)
-     * @allow N/A (Helper function)
-     * @deny N/A (Helper function)
-     * @principle Enforces database-based access control (DBAC) for administrative actions.
-     */
     function isAdmin() {
-          return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+    
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    
+    function isRole(role) {
+      return isSignedIn() && getUserRole() == role;
+    }
+    
+    function isOneOfRoles(roles) {
+      return isSignedIn() && getUserRole() in roles;
     }
 
-    /**
-     * @description Rule for documents in the roles_admin collection.
-     * @path /roles_admin/{userId}
-     * @allow (create) User with matching UID can create their admin record.
-     * @deny (create) User tries to create an admin record for another user.
-     * @principle Enforces that only the authenticated user can create their own admin role.
-     */
-        match /roles_admin/{userId} {
-            allow get: if false;
-            allow list: if false;
-            allow create: if isSignedIn() && isOwner(userId);
-            allow update: if false;
-            allow delete: if false;
-        }
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId) || isAdmin();
+    }
 
-    /**
-     * @description Manages employee profiles nested under a specific user.
-     * @path /users/{userId}/employees/{employeeId}
-     * @allow (create) User 'user_abc' can create an employee document under their own ID if the document's ID matches the userId.
-     * @deny (create) User 'user_xyz' attempts to create an employee document under 'user_abc'.
-     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
-     */
+    match /roles_admin/{userId} {
+        allow get: if false;
+        allow list: if false;
+        allow create: if isSignedIn() && isOwner(userId);
+        allow update: if false;
+        allow delete: if false;
+    }
+
     match /users/{userId}/employees/{employeeId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow read: if isOneOfRoles(['Admin', 'HR', 'Team Leader']);
+      allow write: if isOneOfRoles(['Admin', 'HR']);
     }
 
-    /**
-     * @description Manages department information.
-     * @path /departments/{departmentId}
-     * @allow (get, list) Any signed-in user can read department information.
-     * @deny (create, update, delete) Only an admin can modify department information.
-     * @principle Allows public read access but restricts write access to authorized users.
-     */
     match /departments/{departmentId} {
-      allow get, list: if isSignedIn() || request.auth == null;
-      allow create: if isAdmin();
-      allow update: if isAdmin() && resource != null;
-      allow delete: if isAdmin() && resource != null;
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
     }
 
-    /**
-     * @description Manages attendance records for each employee under their user ID.
-     * @path /users/{userId}/attendanceRecords/{attendanceRecordId}
-     * @allow (create) User 'user_abc' can create an attendance record under their own ID.
-     * @deny (create) User 'user_xyz' attempts to create an attendance record under 'user_abc'.
-     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
-     */
     match /users/{userId}/attendanceRecords/{attendanceRecordId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow list: if isOwner(userId) || isAdmin();
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.employeeId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.employeeId == resource.data.employeeId;
-      allow delete: if isExistingOwner(userId);
+      allow get, list: if isOwner(userId) || isOneOfRoles(['Admin', 'HR', 'Team Leader']);
+      allow create, update: if isOwner(userId);
+      allow delete: if isOneOfRoles(['Admin', 'HR']);
     }
 
-    /**
-     * @description Manages performance reviews for each employee under their user ID.
-     * @path /users/{userId}/performanceReviews/{performanceReviewId}
-     * @allow (create) User 'user_abc' can create a performance review under their own ID.
-     * @deny (create) User 'user_xyz' attempts to create a performance review under 'user_abc'.
-     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
-     */
     match /users/{userId}/performanceReviews/{performanceReviewId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow list: if isOwner(userId) || isAdmin();
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.employeeId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.employeeId == resource.data.employeeId;
-      allow delete: if isExistingOwner(userId);
+      allow get: if isOwner(userId) || isOneOfRoles(['Admin', 'HR', 'Team Leader']);
+      allow list: if isOneOfRoles(['Admin', 'HR', 'Team Leader']);
+      allow create, update, delete: if isOneOfRoles(['Admin', 'HR', 'Team Leader']);
     }
 
-    /**
-     * @description Manages salary slips for each employee under their user ID.
-     * @path /users/{userId}/salarySlips/{salarySlipId}
-     * @allow (create) User 'user_abc' can create a salary slip under their own ID.
-     * @deny (create) User 'user_xyz' attempts to create a salary slip under 'user_abc'.
-     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
-     */
     match /users/{userId}/salarySlips/{salarySlipId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow list: if isOwner(userId) || isAdmin();
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.employeeId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.employeeId == resource.data.employeeId;
-      allow delete: if isExistingOwner(userId);
+      allow get, list: if isOwner(userId) || isOneOfRoles(['Admin', 'HR']);
+      allow create, update, delete: if isOneOfRoles(['Admin', 'HR']);
     }
 
-    /**
-     * @description Manages general content within the system.
-     * @path /content/{contentId}
-     * @allow (get, list) Any user can read content.
-     * @deny (create, update, delete) Only an admin can modify content.
-     * @principle Allows public read access but restricts write access to authorized users.
-     */
     match /content/{contentId} {
-      allow get, list: if true;
-      allow create: if isAdmin();
-      allow update: if isAdmin() && resource != null;
-      allow delete: if isAdmin() && resource != null;
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isOneOfRoles(['Admin', 'HR', 'IT Support']);
     }
   }
 }

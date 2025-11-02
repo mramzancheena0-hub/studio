@@ -1,10 +1,8 @@
+'use client';
 
-
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import type { ReactNode } from 'react';
 import {
   BarChart2,
   Briefcase,
@@ -15,9 +13,18 @@ import {
   Home,
   Users,
   Search,
-  Bell
-} from "lucide-react";
-import Image from "next/image";
+  Bell,
+  LogOut,
+  User as UserIcon,
+} from 'lucide-react';
+import Image from 'next/image';
+import {
+  doc,
+  setDoc,
+  getDoc,
+  DocumentSnapshot,
+  Firestore,
+} from 'firebase/firestore';
 
 import {
   SidebarProvider,
@@ -30,8 +37,9 @@ import {
   SidebarFooter,
   SidebarTrigger,
   SidebarInset,
-} from "@/components/ui/sidebar";
-import { Button } from "@/components/ui/button";
+  SidebarSeparator,
+} from '@/components/ui/sidebar';
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,28 +47,83 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { employees } from "@/lib/data";
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { useUser, useFirestore, useAuth } from '@/firebase';
+import { useEffect, useState, useMemo } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Skeleton } from '@/components/ui/skeleton';
+import { signOut } from 'firebase/auth';
+import type { UserProfile } from '@/lib/types';
+import { useDoc } from '@/firebase/firestore/use-doc';
+import { useMemoFirebase } from '@/firebase/provider';
 
 type DashboardLayoutProps = {
   children: ReactNode;
 };
 
-const navItems = [
-  { href: "/dashboard", icon: Home, label: "Dashboard" },
-  { href: "/dashboard/employees", icon: Users, label: "Employees" },
-  { href: "/dashboard/attendance", icon: Calendar, label: "Attendance" },
-  { href: "/dashboard/leaves", icon: CalendarOff, label: "Leaves" },
-  { href: "/dashboard/performance", icon: BarChart2, label: "Performance" },
-  { href: "/dashboard/salary", icon: DollarSign, label: "Salary" },
-  { href: "/dashboard/content", icon: Folder, label: "Content" },
+const allNavItems = [
+  { href: '/dashboard', icon: Home, label: 'Dashboard', roles: ['Admin', 'HR', 'Team Leader', 'Employee', 'IT Support'] },
+  { href: '/dashboard/employees', icon: Users, label: 'Employees', roles: ['Admin', 'HR', 'Team Leader'] },
+  { href: '/dashboard/attendance', icon: Calendar, label: 'Attendance', roles: ['Admin', 'HR', 'Team Leader', 'Employee'] },
+  { href: '/dashboard/leaves', icon: CalendarOff, label: 'Leaves', roles: ['Admin', 'HR', 'Team Leader', 'Employee'] },
+  { href: '/dashboard/performance', icon: BarChart2, label: 'Performance', roles: ['Admin', 'HR', 'Team Leader'] },
+  { href: '/dashboard/salary', icon: DollarSign, label: 'Salary', roles: ['Admin', 'HR'] },
+  { href: '/dashboard/content', icon: Folder, label: 'Content', roles: ['Admin', 'HR', 'IT Support'] },
 ];
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const pathname = usePathname();
-  const currentUser = employees.find(e => e.role === "Admin");
+  const router = useRouter();
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+  const auth = useAuth();
+
+  const userProfileRef = useMemoFirebase(
+    () => (user ? doc(firestore, 'users', user.uid) : null),
+    [firestore, user]
+  );
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/login');
+  };
+
+  const navItems = useMemo(() => {
+    if (!userProfile) return [];
+    return allNavItems.filter(item => item.roles.includes(userProfile.role));
+  }, [userProfile]);
+
+  if (isUserLoading || isProfileLoading) {
+    return (
+        <div className="flex h-screen w-full">
+            <div className="w-64 border-r p-4 space-y-4">
+                <div className="flex items-center gap-2">
+                    <Briefcase className="w-8 h-8 text-primary" />
+                    <h1 className="text-xl font-semibold">Fine Web Dev</h1>
+                </div>
+                <div className="space-y-2">
+                    {[...Array(7)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+                </div>
+            </div>
+            <div className="flex-1 p-6">
+                <Skeleton className="h-full w-full" />
+            </div>
+        </div>
+    );
+  }
+  
+  if (!user || !userProfile) {
+    return null; // or a redirect component
+  }
 
   return (
     <SidebarProvider>
@@ -88,40 +151,49 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             ))}
           </SidebarMenu>
         </SidebarContent>
-        {currentUser && (
-            <SidebarFooter>
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                         <button className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-sidebar-accent">
-                            <Image
-                                src={currentUser.avatar}
-                                alt="User avatar"
-                                width={40}
-                                height={40}
-                                className="rounded-full"
-                                data-ai-hint="person face"
-                            />
-                            <div className="flex flex-col overflow-hidden">
-                                <span className="truncate font-semibold">{currentUser.name}</span>
-                                <span className="truncate text-xs text-muted-foreground">{currentUser.role}</span>
-                            </div>
-                        </button>
-                    </DropdownMenuTrigger>
-                     <DropdownMenuContent side="top" align="start" className="w-[var(--sidebar-width)]">
-                        <DropdownMenuLabel>My Account</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem>Settings</DropdownMenuItem>
-                        <DropdownMenuItem>Support</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem>Logout</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </SidebarFooter>
+        {userProfile && (
+          <SidebarFooter>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-sidebar-accent">
+                   <Avatar className="h-10 w-10">
+                      <AvatarImage src={userProfile.avatar || undefined} alt="User avatar" data-ai-hint="person face" />
+                      <AvatarFallback>
+                        <UserIcon />
+                      </AvatarFallback>
+                    </Avatar>
+                  <div className="flex flex-col overflow-hidden">
+                    <span className="truncate font-semibold">
+                      {userProfile.name || 'User'}
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {userProfile.role}
+                    </span>
+                  </div>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                side="top"
+                align="start"
+                className="w-[var(--sidebar-width)]"
+              >
+                <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem>Settings</DropdownMenuItem>
+                <DropdownMenuItem>Support</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Logout
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </SidebarFooter>
         )}
       </Sidebar>
       <SidebarInset>
         <header className="flex h-14 items-center gap-4 border-b bg-background px-4 lg:h-[60px] lg:px-6">
-          <SidebarTrigger className="md:hidden"/>
+          <SidebarTrigger className="md:hidden" />
           <div className="w-full flex-1">
             <form>
               <div className="relative">
