@@ -37,7 +37,11 @@ export default function AttendancePage() {
         firestore ? collection(firestore, 'users', 'allUsers', 'attendanceRecords') : null
     , [firestore]);
 
-    const { data: teamAttendanceRecords, isLoading: teamIsLoading } = useCollection<Attendance>(teamAttendanceCollectionRef ? query(teamAttendanceCollectionRef, where("date", "==", todayStr)) : null);
+    const teamAttendanceQuery = useMemoFirebase(() => 
+        teamAttendanceCollectionRef ? query(teamAttendanceCollectionRef, where("date", "==", todayStr)) : null
+    , [teamAttendanceCollectionRef, todayStr]);
+
+    const { data: teamAttendanceRecords, isLoading: teamIsLoading } = useCollection<Attendance>(teamAttendanceQuery);
 
 
     const todaysRecord = todayAttendance?.[0];
