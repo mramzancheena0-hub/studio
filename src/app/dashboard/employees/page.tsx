@@ -1,0 +1,166 @@
+import Image from "next/image"
+import { MoreHorizontal, PlusCircle } from "lucide-react"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { employees } from "@/lib/data"
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs"
+
+function EmployeeTable({ employeesToShow }: { employeesToShow: typeof employees }) {
+  return (
+    <Card>
+      <CardContent className="pt-6">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Employee</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="hidden md:table-cell">
+                Department
+              </TableHead>
+              <TableHead className="hidden md:table-cell">
+                Role
+              </TableHead>
+              <TableHead className="hidden md:table-cell">
+                Joining Date
+              </TableHead>
+              <TableHead>
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {employeesToShow.map((employee) => (
+              <TableRow key={employee.id}>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <Image
+                      src={employee.avatar}
+                      alt={employee.name}
+                      width={40}
+                      height={40}
+                      className="rounded-full object-cover"
+                      data-ai-hint="person face"
+                    />
+                    <div>
+                      <div className="font-medium">{employee.name}</div>
+                      <div className="text-sm text-muted-foreground">{employee.email}</div>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Badge className={employee.status === 'Active' ? `bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300` : `bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300`} variant={employee.status === 'Active' ? 'default' : 'destructive'}>{employee.status}</Badge>
+                </TableCell>
+                <TableCell className="hidden md:table-cell">
+                  {employee.department}
+                </TableCell>
+                <TableCell className="hidden md:table-cell">
+                  {employee.role}
+                </TableCell>
+                <TableCell className="hidden md:table-cell">
+                  {new Date(employee.joiningDate).toLocaleDateString()}
+                </TableCell>
+                <TableCell>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        aria-haspopup="true"
+                        size="icon"
+                        variant="ghost"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                        <span className="sr-only">Toggle menu</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuItem>Edit</DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+      <CardFooter>
+        <div className="text-xs text-muted-foreground">
+          Showing <strong>1-{employeesToShow.length}</strong> of <strong>{employees.length}</strong> employees
+        </div>
+      </CardFooter>
+    </Card>
+  )
+}
+
+
+export default function EmployeesPage() {
+  const activeEmployees = employees.filter(e => e.status === 'Active');
+  const inactiveEmployees = employees.filter(e => e.status === 'Inactive');
+
+  return (
+    <div className="space-y-4">
+       <div className="flex items-center">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight">Employees</h2>
+          <p className="text-muted-foreground">Manage your employees and view their details.</p>
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <Button size="sm" variant="outline">
+            Export
+          </Button>
+          <Button size="sm" className="gap-1">
+            <PlusCircle className="h-3.5 w-3.5" />
+            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+              Add Employee
+            </span>
+          </Button>
+        </div>
+      </div>
+      <Tabs defaultValue="all">
+        <TabsList>
+          <TabsTrigger value="all">All</TabsTrigger>
+          <TabsTrigger value="active">Active</TabsTrigger>
+          <TabsTrigger value="inactive">Inactive</TabsTrigger>
+        </TabsList>
+        <TabsContent value="all">
+          <EmployeeTable employeesToShow={employees} />
+        </TabsContent>
+        <TabsContent value="active">
+          <EmployeeTable employeesToShow={activeEmployees} />
+        </TabsContent>
+        <TabsContent value="inactive">
+          <EmployeeTable employeesToShow={inactiveEmployees} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}

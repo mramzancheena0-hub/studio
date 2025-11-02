@@ -1,0 +1,37 @@
+export type Employee = {
+  id: string;
+  name: string;
+  email: string;
+  avatar: string;
+  department: 'Engineering' | 'HR' | 'Marketing' | 'Sales' | 'IT';
+  role: 'Admin' | 'HR' | 'Team Leader' | 'Employee' | 'IT Support';
+  status: 'Active' | 'Inactive';
+  joiningDate: string;
+};
+
+export type Attendance = {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  date: string;
+  checkIn: string | null;
+  checkOut: string | null;
+  status: 'Present' | 'Absent' | 'On Leave';
+};
+
+export type Performance = {
+  employeeId: string;
+  date: string;
+  rating: number; // 1-5
+  notes: string;
+};
+
+export type Content = {
+  id: string;
+  title: string;
+  type: 'PDF' | 'Image' | 'Video';
+  category: 'Training' | 'Policy' | 'Notice' | 'FAQ';
+  url: string;
+  uploadedAt: string;
+  version: number;
+};

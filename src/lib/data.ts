@@ -1,0 +1,45 @@
+import type { Employee, Attendance, Performance, Content } from './types';
+import { PlaceHolderImages } from './placeholder-images';
+
+export const employees: Employee[] = [
+  { id: 'EMP001', name: 'Alice Johnson', email: 'alice@example.com', avatar: PlaceHolderImages[0].imageUrl, department: 'Engineering', role: 'Team Leader', status: 'Active', joiningDate: '2022-01-15' },
+  { id: 'EMP002', name: 'Bob Williams', email: 'bob@example.com', avatar: PlaceHolderImages[1].imageUrl, department: 'Engineering', role: 'Employee', status: 'Active', joiningDate: '2022-03-20' },
+  { id: 'EMP003', name: 'Charlie Brown', email: 'charlie@example.com', avatar: PlaceHolderImages[2].imageUrl, department: 'Marketing', role: 'Employee', status: 'Active', joiningDate: '2022-05-10' },
+  { id: 'EMP004', name: 'Diana Miller', email: 'diana@example.com', avatar: PlaceHolderImages[3].imageUrl, department: 'HR', role: 'HR', status: 'Active', joiningDate: '2021-11-01' },
+  { id: 'EMP005', name: 'Ethan Davis', email: 'ethan@example.com', avatar: PlaceHolderImages[4].imageUrl, department: 'Sales', role: 'Employee', status: 'Inactive', joiningDate: '2023-02-28' },
+  { id: 'EMP006', name: 'Fiona Garcia', email: 'fiona@example.com', avatar: PlaceHolderImages[5].imageUrl, department: 'IT', role: 'IT Support', status: 'Active', joiningDate: '2023-04-12' },
+  { id: 'EMP007', name: 'George Wilson', email: 'george@example.com', avatar: PlaceHolderImages[6].imageUrl, department: 'Engineering', role: 'Admin', status: 'Active', joiningDate: '2020-08-19' },
+  { id: 'EMP008', name: 'Hannah Moore', email: 'hannah@example.com', avatar: PlaceHolderImages[7].imageUrl, department: 'Marketing', role: 'Team Leader', status: 'Active', joiningDate: '2021-09-05' },
+];
+
+export const attendanceRecords: Attendance[] = [
+  { id: 'ATT001', employeeId: 'EMP001', employeeName: 'Alice Johnson', date: '2024-07-29', checkIn: '09:05', checkOut: '17:30', status: 'Present' },
+  { id: 'ATT002', employeeId: 'EMP002', employeeName: 'Bob Williams', date: '2024-07-29', checkIn: '09:00', checkOut: '17:35', status: 'Present' },
+  { id: 'ATT003', employeeId: 'EMP003', employeeName: 'Charlie Brown', date: '2024-07-29', checkIn: null, checkOut: null, status: 'On Leave' },
+  { id: 'ATT004', employeeId: 'EMP004', employeeName: 'Diana Miller', date: '2024-07-29', checkIn: '08:55', checkOut: '17:25', status: 'Present' },
+];
+
+export const performanceData: Performance[] = [
+    { employeeId: 'EMP001', date: '2024-07-28', rating: 5, notes: 'Exceeded targets on Project X.' },
+    { employeeId: 'EMP002', date: '2024-07-28', rating: 4, notes: 'Good progress on assigned tasks.' },
+    { employeeId: 'EMP001', date: '2024-07-21', rating: 4, notes: 'Proactive in team meetings.' },
+    { employeeId: 'EMP002', date: '2024-07-21', rating: 3, notes: 'Needs to improve documentation.' },
+];
+
+export const performanceDataForCharts = [
+  { name: 'Jan', 'Alice Johnson': 4.2, 'Bob Williams': 3.8 },
+  { name: 'Feb', 'Alice Johnson': 4.5, 'Bob Williams': 4.0 },
+  { name: 'Mar', 'Alice Johnson': 4.3, 'Bob Williams': 3.9 },
+  { name: 'Apr', 'Alice Johnson': 4.6, 'Bob Williams': 4.1 },
+  { name: 'May', 'Alice Johnson': 4.8, 'Bob Williams': 4.3 },
+  { name: 'Jun', 'Alice Johnson': 4.7, 'Bob Williams': 4.2 },
+];
+
+
+export const contentLibrary: Content[] = [
+  { id: 'CON001', title: 'Employee Handbook', type: 'PDF', category: 'Policy', url: '#', uploadedAt: '2023-01-10', version: 2 },
+  { id: 'CON002', title: 'Remote Work Policy', type: 'PDF', category: 'Policy', url: '#', uploadedAt: '2023-05-20', version: 1 },
+  { id: 'CON003', title: 'React Best Practices', type: 'Video', category: 'Training', url: '#', uploadedAt: '2024-03-15', version: 1 },
+  { id: 'CON004', title: 'Q3 Company All-Hands', type: 'Image', category: 'Notice', url: '#', uploadedAt: '2024-07-01', version: 1 },
+  { id: 'CON005', title: 'How to request time-off', type: 'PDF', category: 'FAQ', url: '#', uploadedAt: '2022-11-30', version: 3 },
+];
