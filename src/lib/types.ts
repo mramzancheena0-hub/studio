@@ -1,3 +1,4 @@
+
 export type UserProfile = {
   id: string;
   name: string;
@@ -11,7 +12,7 @@ export type Employee = {
   name: string;
   email: string;
   avatar: string;
-  department: 'Engineering' | 'HR' | 'Marketing' | 'Sales' | 'IT';
+  department: string;
   role: 'Admin' | 'HR' | 'Team Leader' | 'Employee' | 'IT Support';
   status: 'Active' | 'Inactive';
   joiningDate: string;
