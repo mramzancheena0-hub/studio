@@ -54,7 +54,7 @@ async function createUserProfile(
       id: userId,
       email: email,
       name: email.split('@')[0], // Default name from email
-      role: 'Employee', // Default role
+      role: 'HR', // Default role
       avatar: `https://i.pravatar.cc/150?u=${userId}`,
     };
     setDocumentNonBlocking(userProfileRef, newUserProfile, { merge: true });
