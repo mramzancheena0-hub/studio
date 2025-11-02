@@ -1,4 +1,4 @@
-import type { Employee, Attendance, Performance, Content, Leave } from './types';
+import type { Employee, Attendance, Performance, Content, Leave, Salary } from './types';
 import placeholderImages from './placeholder-images.json';
 
 export const employees: Employee[] = [
@@ -50,4 +50,13 @@ export const leaveRequests: Leave[] = [
   { id: 'LR003', employeeId: 'EMP001', leaveType: 'Annual', startDate: '2024-09-01', endDate: '2024-09-05', status: 'Pending' },
   { id: 'LR004', employeeId: 'EMP004', leaveType: 'Maternity', startDate: '2024-10-01', endDate: '2025-01-01', status: 'Pending' },
   { id: 'LR005', employeeId: 'EMP005', leaveType: 'Unpaid', startDate: '2024-07-25', endDate: '2024-07-26', status: 'Rejected' },
+];
+
+export const salaryData: Salary[] = [
+  { id: 'SAL001', employeeId: 'EMP001', baseSalary: 6000, bonus: 500, deductions: 250 },
+  { id: 'SAL002', employeeId: 'EMP002', baseSalary: 5000, bonus: 300, deductions: 200 },
+  { id: 'SAL003', employeeId: 'EMP003', baseSalary: 4500, bonus: 0, deductions: 150 },
+  { id: 'SAL004', employeeId: 'EMP004', baseSalary: 5500, bonus: 400, deductions: 220 },
+  { id: 'SAL005', employeeId: 'EMP006', baseSalary: 5200, bonus: 350, deductions: 210 },
+  { id: 'SAL006', employeeId: 'EMP007', baseSalary: 7000, bonus: 1000, deductions: 400 },
 ];

@@ -1,5 +1,4 @@
 
-
 export type UserProfile = {
   id: string;
   name: string;
@@ -26,7 +25,7 @@ export type Attendance = {
   employeeId: string;
   employeeName: string;
   date: string;
-  checkIn: string;
+  checkIn: string | null;
   checkOut: string | null;
   status: 'Present' | 'Absent' | 'On Leave';
 };
@@ -57,4 +56,11 @@ export type Leave = {
   status: 'Pending' | 'Approved' | 'Rejected';
 };
 
+export type Salary = {
+  id: string;
+  employeeId: string;
+  baseSalary: number;
+  bonus: number;
+  deductions: number;
+};
     

@@ -23,9 +23,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { employees } from "@/lib/data"
+import { employees, salaryData } from "@/lib/data"
 
 export default function SalaryPage() {
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+    }).format(amount);
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -57,30 +65,37 @@ export default function SalaryPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {employees.slice(0, 6).map((employee) => (
-              <TableRow key={employee.id}>
-                <TableCell className="font-medium">{employee.name}</TableCell>
-                <TableCell>$5,000</TableCell>
-                <TableCell>$500</TableCell>
-                <TableCell>$200</TableCell>
-                <TableCell className="text-right font-semibold">$5,300</TableCell>
-                <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button aria-haspopup="true" size="icon" variant="ghost">
-                        <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">Toggle menu</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuItem>View Payslip</DropdownMenuItem>
-                      <DropdownMenuItem>Export as PDF</DropdownMenuItem>
+            {salaryData.map((salary) => {
+              const employee = employees.find(e => e.id === salary.employeeId);
+              if (!employee) return null;
+
+              const netSalary = salary.baseSalary + salary.bonus - salary.deductions;
+
+              return (
+                <TableRow key={salary.id}>
+                  <TableCell className="font-medium">{employee.name}</TableCell>
+                  <TableCell>{formatCurrency(salary.baseSalary)}</TableCell>
+                  <TableCell>{formatCurrency(salary.bonus)}</TableCell>
+                  <TableCell>{formatCurrency(salary.deductions)}</TableCell>
+                  <TableCell className="text-right font-semibold">{formatCurrency(netSalary)}</TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button aria-haspopup="true" size="icon" variant="ghost">
+                          <MoreHorizontal className="h-4 w-4" />
+                          <span className="sr-only">Toggle menu</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuItem>View Payslip</DropdownMenuItem>
+                        <DropdownMenuItem>Export as PDF</DropdownMenuItem>
+                      </DropdownMenuContent>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
               </TableRow>
-            ))}
+            )})}
           </TableBody>
         </Table>
       </CardContent>
