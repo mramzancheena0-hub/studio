@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -19,6 +20,7 @@ import {
   Banknote,
   ImageIcon,
   UploadCloud,
+  KeyRound,
 } from 'lucide-react';
 import Image from 'next/image';
 import {
@@ -63,6 +65,7 @@ import { useDoc } from '@/firebase/firestore/use-doc';
 import { useMemoFirebase } from '@/firebase/provider';
 import { placeholderImages } from '@/lib/placeholder-images';
 import { useToast } from '@/hooks/use-toast';
+import { ChangePasswordForm } from './components/change-password-form';
 
 type DashboardLayoutProps = {
   children: ReactNode;
@@ -87,6 +90,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const auth = useAuth();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isPasswordFormOpen, setIsPasswordFormOpen] = useState(false);
 
 
   const userProfileRef = useMemoFirebase(
@@ -243,8 +247,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     {['Admin', 'HR'].includes(userProfile.role) ? 'Upload Picture' : 'Request Picture Change'}
                   </span>
                 </DropdownMenuItem>
-                <DropdownMenuItem>Settings</DropdownMenuItem>
-                <DropdownMenuItem>Support</DropdownMenuItem>
+                 <DropdownMenuItem onClick={() => setIsPasswordFormOpen(true)}>
+                  <KeyRound className="mr-2 h-4 w-4" />
+                  <span>Change Password</span>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
@@ -283,6 +289,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             onChange={handleFileSelect}
             className="hidden"
             accept="image/png, image/jpeg, image/gif"
+        />
+        <ChangePasswordForm 
+            isOpen={isPasswordFormOpen}
+            onOpenChange={setIsPasswordFormOpen}
         />
       </SidebarInset>
     </SidebarProvider>
