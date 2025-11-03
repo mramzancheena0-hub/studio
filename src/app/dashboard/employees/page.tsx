@@ -228,13 +228,13 @@ export default function EmployeesPage() {
   );
   
   const activeEmployeesQuery = useMemoFirebase(
-    () => (employeesRef ? query(employeesRef, where('status', '==', 'Active')) : null),
-    [employeesRef]
+    () => (employeesRef && userProfile ? query(employeesRef, where('status', '==', 'Active')) : null),
+    [employeesRef, userProfile]
   );
 
   const inactiveEmployeesQuery = useMemoFirebase(
-    () => (employeesRef ? query(employeesRef, where('status', '==', 'Inactive')) : null),
-    [employeesRef]
+    () => (employeesRef && userProfile ? query(employeesRef, where('status', '==', 'Inactive')) : null),
+    [employeesRef, userProfile]
   );
 
   const { data: allEmployees, isLoading: isLoadingAll } = useCollection<Employee>(employeesRef);
