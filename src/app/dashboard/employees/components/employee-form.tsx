@@ -41,11 +41,12 @@ import { CalendarIcon, Loader2, UploadCloud } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { type Employee } from '@/lib/types';
-import { useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore, setDocumentNonBlocking, useAuth } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { placeholderImages } from '@/lib/placeholder-images';
 import { createEmployeeUser } from '@/app/actions';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 const employeeFormSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -83,6 +84,7 @@ export function EmployeeForm({
   employee,
 }: EmployeeFormProps) {
   const firestore = useFirestore();
+  const auth = useAuth();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
@@ -190,7 +192,7 @@ export function EmployeeForm({
   };
 
   const onSubmit = async (values: EmployeeFormValues) => {
-    if (!firestore) return;
+    if (!firestore || !auth) return;
     setIsSubmitting(true);
     
     const employeeData = {
@@ -209,6 +211,7 @@ export function EmployeeForm({
 
     try {
       if (employee) {
+        // This is an existing employee, just update their data in Firestore.
         const employeeRef = doc(firestore, 'employees', employee.id);
         setDocumentNonBlocking(employeeRef, employeeData, { merge: true });
         toast({
@@ -217,32 +220,56 @@ export function EmployeeForm({
         });
         onOpenChange(false);
       } else {
+        // This is a new employee. First create auth user, then create Firestore docs.
         if (!values.password || values.password.length < 6) {
           form.setError('password', { type: 'manual', message: 'Password must be at least 6 characters.' });
           setIsSubmitting(false);
           return;
         }
-        const result = await createEmployeeUser(employeeData, values.password);
-        if (result.success) {
-            toast({
-              title: 'Employee Added',
-              description: `${values.name} has been added to the system.`,
-            });
-            onOpenChange(false);
-        } else {
-            toast({
-                variant: 'destructive',
-                title: 'Failed to Create Employee',
-                description: result.error,
-            });
+
+        try {
+          const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+          const user = userCredential.user;
+
+          // Now that auth user is created, call the server action to create Firestore documents.
+          const result = await createEmployeeUser(user.uid, employeeData);
+
+          if (result.success) {
+              toast({
+                title: 'Employee Added',
+                description: `${values.name} has been added to the system.`,
+              });
+              onOpenChange(false);
+          } else {
+              // This might happen if Firestore rules fail, though unlikely here.
+              toast({
+                  variant: 'destructive',
+                  title: 'Failed to Save Employee Data',
+                  description: result.error,
+              });
+          }
+        } catch (authError: any) {
+          // Handle auth-specific errors like email-already-in-use
+          let errorMessage = "An error occurred during sign-up.";
+          if (authError.code === 'auth/email-already-in-use') {
+            errorMessage = 'This email address is already in use by another account.';
+          } else if (authError.code === 'auth/weak-password') {
+            errorMessage = 'The password is too weak. Please use a stronger password.';
+          }
+          toast({
+            variant: 'destructive',
+            title: 'Failed to Create Employee Account',
+            description: errorMessage,
+          });
         }
       }
     } catch (error) {
+      // Catch any other unexpected errors during the process
       console.error('Error saving employee:', error);
       toast({
         variant: 'destructive',
         title: 'Uh oh! Something went wrong.',
-        description: 'Could not save employee details.',
+        description: 'An unexpected error occurred while saving employee details.',
       });
     } finally {
       setIsSubmitting(false);

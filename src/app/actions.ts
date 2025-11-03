@@ -4,8 +4,8 @@
 import { generatePerformanceSummary, type PerformanceSummaryInput } from "@/ai/flows/generate-performance-summary";
 import { sendEmail, type EmailInput } from "@/ai/flows/send-email-flow";
 import { initializeFirebase } from "@/firebase";
-import { reauthenticateWithCredential, EmailAuthProvider, updatePassword, sendPasswordResetEmail as firebaseSendPasswordResetEmail, createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, setDoc, collection } from "firebase/firestore";
+import { reauthenticateWithCredential, EmailAuthProvider, updatePassword, sendPasswordResetEmail as firebaseSendPasswordResetEmail } from "firebase/auth";
+import { doc, setDoc } from "firebase/firestore";
 
 export async function getAiSummary(input: PerformanceSummaryInput) {
     try {
@@ -63,33 +63,24 @@ export async function changePasswordAction({ currentPassword, newPassword }: { c
     }
 }
 
-export async function createEmployeeUser(employeeData: any, password: any) {
-    const { auth, firestore } = initializeFirebase();
+export async function createEmployeeUser(uid: string, employeeData: any) {
+    const { firestore } = initializeFirebase();
     try {
-        const userCredential = await createUserWithEmailAndPassword(auth, employeeData.email, password);
-        const user = userCredential.user;
+        const employeeDocRef = doc(firestore, 'employees', uid);
+        await setDoc(employeeDocRef, { ...employeeData, id: uid });
 
-        const employeeDocRef = doc(firestore, 'employees', user.uid);
-        await setDoc(employeeDocRef, { ...employeeData, id: user.uid });
-
-        const userProfileDocRef = doc(firestore, 'users', user.uid);
+        const userProfileDocRef = doc(firestore, 'users', uid);
         await setDoc(userProfileDocRef, {
-            id: user.uid,
+            id: uid,
             name: employeeData.name,
             email: employeeData.email,
             avatar: employeeData.avatar,
             role: employeeData.role,
         });
 
-        return { success: true, uid: user.uid };
+        return { success: true };
     } catch (error: any) {
-        console.error("Error creating employee and user:", error);
-        let errorMessage = "Failed to create employee. Please try again.";
-        if (error.code === 'auth/email-already-in-use') {
-            errorMessage = 'This email address is already in use by another account.';
-        } else if (error.code === 'auth/weak-password') {
-            errorMessage = 'The password is too weak. Please use a stronger password.';
-        }
-        return { success: false, error: errorMessage };
+        console.error("Error creating employee and user profiles in Firestore:", error);
+        return { success: false, error: "Failed to save employee data to the database." };
     }
 }
