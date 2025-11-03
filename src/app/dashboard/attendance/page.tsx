@@ -71,7 +71,7 @@ export default function AttendancePage() {
         return () => clearInterval(timer);
     }, []);
 
-    const handleCheckIn = async () => {
+    const handleCheckIn = () => {
         if (!user || !userAttendanceCollectionRef) return;
 
         const newRecord = {
@@ -83,22 +83,13 @@ export default function AttendancePage() {
             employeeName: user.displayName || userProfile?.name || 'Unknown User'
         };
 
-        try {
-            const newDocRef = doc(userAttendanceCollectionRef);
-            await setDocumentNonBlocking(newDocRef, { ...newRecord, id: newDocRef.id }, { merge: true });
-            
-            toast({
-                title: "Checked In",
-                description: `You checked in at ${new Date().toLocaleTimeString()}.`,
-            });
-        } catch (error) {
-             toast({
-                variant: 'destructive',
-                title: "Error",
-                description: "Failed to check in.",
-            });
-            console.error("Check-in error:", error);
-        }
+        const newDocRef = doc(userAttendanceCollectionRef);
+        setDocumentNonBlocking(newDocRef, { ...newRecord, id: newDocRef.id }, { merge: true });
+        
+        toast({
+            title: "Checked In",
+            description: `You checked in at ${new Date().toLocaleTimeString()}.`,
+        });
     }
 
     const handleCheckOut = () => {

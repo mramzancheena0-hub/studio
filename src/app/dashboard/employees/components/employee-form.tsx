@@ -40,13 +40,8 @@ import { CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { type Employee } from '@/lib/types';
-import { useFirestore } from '@/firebase';
-import {
-  addDoc,
-  collection,
-  doc,
-  setDoc,
-} from 'firebase/firestore';
+import { useFirestore, setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 const employeeFormSchema = z.object({
@@ -114,6 +109,7 @@ export function EmployeeForm({
   }, [employee, form, isOpen]);
 
   const onSubmit = async (values: EmployeeFormValues) => {
+    if (!firestore) return;
     setIsSubmitting(true);
     const employeeData = {
       ...values,
@@ -127,7 +123,7 @@ export function EmployeeForm({
       if (employee) {
         // Update existing employee
         const employeeRef = doc(firestore, 'employees', employee.id);
-        await setDoc(employeeRef, employeeData, { merge: true });
+        setDocumentNonBlocking(employeeRef, employeeData, { merge: true });
         toast({
           title: 'Employee Updated',
           description: `${values.name}'s profile has been updated.`,
@@ -135,9 +131,8 @@ export function EmployeeForm({
       } else {
         // Add new employee
         const employeesRef = collection(firestore, 'employees');
-        const newDocRef = await addDoc(employeesRef, employeeData);
-        // We need to set the ID for the new document
-        await setDoc(newDocRef, { id: newDocRef.id }, { merge: true });
+        const newDocRef = doc(employeesRef); // Create a reference first to get the ID
+        setDocumentNonBlocking(newDocRef, { ...employeeData, id: newDocRef.id }, { merge: false });
         
         toast({
           title: 'Employee Added',
@@ -146,11 +141,14 @@ export function EmployeeForm({
       }
       onOpenChange(false);
     } catch (error) {
-      console.error('Error saving employee:', error);
+      // This catch block is for client-side errors before the Firestore operation,
+      // like issues with creating the document reference.
+      // Firestore permission errors will be handled globally by the emitter.
+      console.error('Error preparing to save employee:', error);
       toast({
         variant: 'destructive',
         title: 'Uh oh! Something went wrong.',
-        description: 'Could not save employee details.',
+        description: 'Could not save employee details. See console for more info.',
       });
     } finally {
       setIsSubmitting(false);

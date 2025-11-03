@@ -30,8 +30,7 @@ import { Button } from '@/components/ui/button';
 import { type Employee, type Salary } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Save } from 'lucide-react';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { addDoc } from 'firebase/firestore';
+import { setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase';
 import { formatCurrency } from '@/lib/utils';
 
 interface FinanceCalculatorProps {
@@ -84,8 +83,6 @@ export default function FinanceCalculator({
 
         const salarySlipsRef = collection(firestore, 'users', selectedEmployeeId, 'salarySlips');
         
-        // This is a simplification. In a real-world high-traffic app, this read-then-write
-        // could lead to a race condition. For this context, it's acceptable.
         const q = query(salarySlipsRef, where('date', '>=', startDate.toISOString()), where('date', '<=', endDate.toISOString()));
         const existingSlips = await getDocs(q);
 
@@ -98,7 +95,6 @@ export default function FinanceCalculator({
         };
         
         if (!existingSlips.empty) {
-            // Update the first existing slip for the month
             const slipToUpdate = existingSlips.docs[0];
             const docRef = doc(firestore, 'users', selectedEmployeeId, 'salarySlips', slipToUpdate.id);
             setDocumentNonBlocking(docRef, salaryData, { merge: true });
@@ -107,7 +103,6 @@ export default function FinanceCalculator({
                 description: `Updated salary for the current month.`,
             });
         } else {
-            // Create a new slip
             const newDocRef = doc(salarySlipsRef);
             setDocumentNonBlocking(newDocRef, { ...salaryData, id: newDocRef.id }, { merge: true });
             toast({
@@ -117,11 +112,11 @@ export default function FinanceCalculator({
         }
 
     } catch (error) {
-        console.error("Error saving salary record:", error);
+        console.error("Error checking for existing salary record:", error);
         toast({
             variant: 'destructive',
             title: 'Error Saving Record',
-            description: 'Could not save the salary record. Please check console for details.',
+            description: 'Could not check for existing records. Please see console for details.',
         });
     } finally {
         setIsSaving(false);
