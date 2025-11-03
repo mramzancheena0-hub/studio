@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -8,8 +7,6 @@ import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebas
 import type { Employee, Salary, UserProfile, Expense, Income } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Label } from '@/components/ui/label';
 import DepartmentPieChart from './components/department-pie-chart';
 import SalaryLineChart from './components/salary-line-chart';
 import BudgetPlanner from './components/budget-planner';
@@ -25,7 +22,7 @@ import { sendEmailAction } from '@/app/actions';
 import { Loader2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-const ReportCard = ({ userProfile, currency, ...data }: { userProfile: UserProfile, currency: 'USD' | 'PKR', totalIncome: number, totalExpenses: number, netProfit: number, totalSalary: number, totalBonuses: number, totalDeductions: number }) => {
+const ReportCard = ({ userProfile, ...data }: { userProfile: UserProfile, totalIncome: number, totalExpenses: number, netProfit: number, totalSalary: number, totalBonuses: number, totalDeductions: number }) => {
     const { toast } = useToast();
     const [isSending, setIsSending] = React.useState(false);
     const [reportHtml, setReportHtml] = React.useState<string | null>(null);
@@ -35,12 +32,12 @@ const ReportCard = ({ userProfile, currency, ...data }: { userProfile: UserProfi
             <h2>Monthly Finance Report</h2>
             <p>Here is the financial summary for the latest period.</p>
             <table style="width: 100%; border-collapse: collapse;">
-                <tr style="border-bottom: 1px solid #eee;"><td style="padding: 8px;">Total Income:</td><td style="padding: 8px; text-align: right; font-weight: bold;">${formatCurrency(data.totalIncome, currency)}</td></tr>
-                <tr style="border-bottom: 1px solid #eee;"><td style="padding: 8px;">Total Expenses:</td><td style="padding: 8px; text-align: right; font-weight: bold;">${formatCurrency(data.totalExpenses, currency)}</td></tr>
-                <tr style="border-bottom: 1px solid #eee;"><td style="padding: 8px;">Net Profit:</td><td style="padding: 8px; text-align: right; font-weight: bold;">${formatCurrency(data.netProfit, currency)}</td></tr>
-                <tr style="border-bottom: 1px solid #eee;"><td style="padding: 8px;">- Total Salary:</td><td style="padding: 8px; text-align: right;">${formatCurrency(data.totalSalary, currency)}</td></tr>
-                <tr style="border-bottom: 1px solid #eee;"><td style="padding: 8px;">- Total Bonuses:</td><td style="padding: 8px; text-align: right;">${formatCurrency(data.totalBonuses, currency)}</td></tr>
-                <tr style="border-bottom: 1px solid #eee;"><td style="padding: 8px;">- Total Deductions:</td><td style="padding: 8px; text-align: right;">${formatCurrency(data.totalDeductions, currency)}</td></tr>
+                <tr style="border-bottom: 1px solid #eee;"><td style="padding: 8px;">Total Income:</td><td style="padding: 8px; text-align: right; font-weight: bold;">${formatCurrency(data.totalIncome, 'PKR')}</td></tr>
+                <tr style="border-bottom: 1px solid #eee;"><td style="padding: 8px;">Total Expenses:</td><td style="padding: 8px; text-align: right; font-weight: bold;">${formatCurrency(data.totalExpenses, 'PKR')}</td></tr>
+                <tr style="border-bottom: 1px solid #eee;"><td style="padding: 8px;">Net Profit:</td><td style="padding: 8px; text-align: right; font-weight: bold;">${formatCurrency(data.netProfit, 'PKR')}</td></tr>
+                <tr style="border-bottom: 1px solid #eee;"><td style="padding: 8px;">- Total Salary:</td><td style="padding: 8px; text-align: right;">${formatCurrency(data.totalSalary, 'PKR')}</td></tr>
+                <tr style="border-bottom: 1px solid #eee;"><td style="padding: 8px;">- Total Bonuses:</td><td style="padding: 8px; text-align: right;">${formatCurrency(data.totalBonuses, 'PKR')}</td></tr>
+                <tr style="border-bottom: 1px solid #eee;"><td style="padding: 8px;">- Total Deductions:</td><td style="padding: 8px; text-align: right;">${formatCurrency(data.totalDeductions, 'PKR')}</td></tr>
             </table>
             <p style="margin-top: 16px; font-size: 12px; color: #888;">This report was generated on ${new Date().toLocaleDateString()}.</p>
         `;
@@ -107,7 +104,6 @@ const FinanceDashboardContent = ({
     incomes, 
     isLoading, 
     userProfile,
-    currency
 }: { 
     firestore: Firestore, 
     employees: Employee[] | null, 
@@ -116,7 +112,6 @@ const FinanceDashboardContent = ({
     incomes: Income[] | null, 
     isLoading: boolean, 
     userProfile: UserProfile,
-    currency: 'USD' | 'PKR'
 }) => {
   
     const {
@@ -172,7 +167,14 @@ const FinanceDashboardContent = ({
         });
         
         const otherExpensesValue = expenses.reduce((acc, expense) => acc + expense.amount, 0);
-        const totalIncomeValue = incomes.reduce((acc, income) => acc + income.amount, 0);
+        // A simple conversion for demo, assuming USD incomes are at a 280 rate
+        const totalIncomeValue = incomes.reduce((acc, income) => {
+            if (income.currency === 'USD') {
+                return acc + (income.amount * 280);
+            }
+            return acc + income.amount;
+        }, 0);
+
 
         const totalPayroll = totalSalary + totalBonuses;
         const totalExpensesValue = totalPayroll + otherExpensesValue;
@@ -231,9 +233,9 @@ const FinanceDashboardContent = ({
                     <TrendingUp className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                    <div className="text-2xl font-bold">{formatCurrency(totalIncome, currency)}</div>
+                    <div className="text-2xl font-bold">{formatCurrency(totalIncome, 'PKR')}</div>
                     <p className="text-xs text-muted-foreground">
-                        Total revenue recorded
+                        Total revenue recorded (USD converted)
                     </p>
                     </CardContent>
                 </Card>
@@ -245,7 +247,7 @@ const FinanceDashboardContent = ({
                     <TrendingDown className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                    <div className="text-2xl font-bold">{formatCurrency(totalExpenses, currency)}</div>
+                    <div className="text-2xl font-bold">{formatCurrency(totalExpenses, 'PKR')}</div>
                     <p className="text-xs text-muted-foreground">
                         Includes payroll and other expenses
                     </p>
@@ -259,7 +261,7 @@ const FinanceDashboardContent = ({
                     <Landmark className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                    <div className={`text-2xl font-bold ${netProfit < 0 ? 'text-destructive' : 'text-green-600'}`}>{formatCurrency(netProfit, currency)}</div>
+                    <div className={`text-2xl font-bold ${netProfit < 0 ? 'text-destructive' : 'text-green-600'}`}>{formatCurrency(netProfit, 'PKR')}</div>
                     <p className="text-xs text-muted-foreground">
                         Total income minus total expenses
                     </p>
@@ -271,7 +273,7 @@ const FinanceDashboardContent = ({
                     <FileDigit className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                    <div className="text-2xl font-bold">{formatCurrency(totalSalary + totalBonuses, currency)}</div>
+                    <div className="text-2xl font-bold">{formatCurrency(totalSalary + totalBonuses, 'PKR')}</div>
                     <p className="text-xs text-muted-foreground">
                         Total salary, bonuses, and deductions
                     </p>
@@ -299,24 +301,24 @@ const FinanceDashboardContent = ({
                             <DepartmentPieChart data={departmentExpenses} />
                         </CardContent>
                     </Card>
-                    <ReportCard userProfile={userProfile} currency={currency} totalIncome={totalIncome} totalExpenses={totalExpenses} netProfit={netProfit} totalSalary={totalSalary} totalBonuses={totalBonuses} totalDeductions={totalDeductions} />
+                    <ReportCard userProfile={userProfile} totalIncome={totalIncome} totalExpenses={totalExpenses} netProfit={netProfit} totalSalary={totalSalary} totalBonuses={totalBonuses} totalDeductions={totalDeductions} />
                     </div>
                 </div>
             </TabsContent>
             <TabsContent value="payroll" className="space-y-6">
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div className="lg:col-span-2">
-                        <BudgetPlanner firestore={firestore} employees={employees} salaries={salaries} currency={currency} />
+                        <BudgetPlanner firestore={firestore} employees={employees} salaries={salaries} />
                     </div>
                     <div>
-                        <FinanceCalculator firestore={firestore} employees={employees} salaries={salaries} currency={currency} />
+                        <FinanceCalculator firestore={firestore} employees={employees} salaries={salaries} />
                     </div>
                 </div>
             </TabsContent>
              <TabsContent value="transactions" className="space-y-6">
                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <IncomeManager firestore={firestore} user={userProfile} currency={currency} />
-                    <ExpenseManager firestore={firestore} user={userProfile} currency={currency} />
+                    <IncomeManager firestore={firestore} user={userProfile} />
+                    <ExpenseManager firestore={firestore} user={userProfile} />
                 </div>
              </TabsContent>
         </Tabs>
@@ -327,7 +329,6 @@ const FinanceDashboardContent = ({
 export default function FinancePage() {
     const firestore = useFirestore();
     const { user } = useUser();
-    const [currency, setCurrency] = React.useState<'USD' | 'PKR'>('PKR');
     
     const userProfileRef = useMemoFirebase(
       () => (user ? doc(firestore, 'users', user.uid) : null),
@@ -368,22 +369,9 @@ export default function FinancePage() {
                 <div>
                     <h1 className="text-2xl font-semibold">Finance Dashboard</h1>
                     <p className="text-muted-foreground">
-                        An overview of the company's financial metrics and budget.
+                        An overview of the company's financial metrics and budget (in PKR).
                     </p>
                 </div>
-            </div>
-             <div className="flex items-center gap-2">
-                <Settings className="h-4 w-4 text-muted-foreground" />
-                <Label htmlFor="currency-select" className="text-sm font-medium">Currency</Label>
-                <Select value={currency} onValueChange={(value: 'USD' | 'PKR') => setCurrency(value)}>
-                    <SelectTrigger id="currency-select" className="w-[100px]">
-                        <SelectValue placeholder="Select currency" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="USD">USD</SelectItem>
-                        <SelectItem value="PKR">PKR</SelectItem>
-                    </SelectContent>
-                </Select>
             </div>
         </div>
         
@@ -398,7 +386,6 @@ export default function FinancePage() {
             incomes={incomes} 
             isLoading={isLoading} 
             userProfile={userProfile}
-            currency={currency}
           />
         ) : (
             <Card>

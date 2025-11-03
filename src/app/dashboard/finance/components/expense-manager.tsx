@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -182,7 +181,7 @@ function ExpenseForm({
                     name="amount"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Amount</FormLabel>
+                        <FormLabel>Amount (PKR)</FormLabel>
                         <FormControl>
                             <Input type="number" placeholder="150.00" {...field} />
                         </FormControl>
@@ -278,7 +277,7 @@ function ExpenseForm({
 }
 
 
-export default function ExpenseManager({ firestore, user, currency }: { firestore: Firestore, user: UserProfile, currency: 'USD' | 'PKR' }) {
+export default function ExpenseManager({ firestore, user }: { firestore: Firestore, user: UserProfile }) {
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedExpense, setSelectedExpense] = React.useState<Expense | null>(null);
   const { toast } = useToast();
@@ -319,7 +318,7 @@ export default function ExpenseManager({ firestore, user, currency }: { firestor
           <div>
             <CardTitle>Expense Manager</CardTitle>
             <CardDescription>
-              Record and track all company expenses.
+              Record and track all company expenses (in PKR).
             </CardDescription>
           </div>
           <Button size="sm" onClick={handleAddExpense}>
@@ -354,7 +353,7 @@ export default function ExpenseManager({ firestore, user, currency }: { firestor
                   <TableCell>{expense.category}</TableCell>
                   <TableCell>{format(new Date(expense.date), 'PPP')}</TableCell>
                   <TableCell>{expense.addedByName}</TableCell>
-                  <TableCell className="text-right font-medium">{formatCurrency(expense.amount, currency)}</TableCell>
+                  <TableCell className="text-right font-medium">{formatCurrency(expense.amount, 'PKR')}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>

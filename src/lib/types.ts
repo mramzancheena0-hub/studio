@@ -1,4 +1,3 @@
-
 export type UserProfile = {
   id: string;
   name: string;
@@ -88,6 +87,7 @@ export type Income = {
     title: string;
     amount: number;
     category: "Project" | "Sales" | "Services" | "Other";
+    currency: "USD" | "PKR";
     date: string;
     addedBy: string;
     addedByName: string;

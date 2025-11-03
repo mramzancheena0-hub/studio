@@ -173,7 +173,7 @@ function BudgetForm({
               name="allocatedAmount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Allocated Amount</FormLabel>
+                  <FormLabel>Allocated Amount (PKR)</FormLabel>
                   <FormControl>
                     <Input type="number" placeholder="50000" {...field} />
                   </FormControl>
@@ -251,14 +251,12 @@ interface BudgetPlannerProps {
   firestore: Firestore;
   employees: Employee[] | null;
   salaries: Salary[] | null;
-  currency: 'USD' | 'PKR';
 }
 
 export default function BudgetPlanner({
   firestore,
   employees,
   salaries,
-  currency
 }: BudgetPlannerProps) {
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedBudget, setSelectedBudget] = React.useState<Budget | null>(null);
@@ -323,19 +321,19 @@ export default function BudgetPlanner({
         toast({
           variant: 'destructive',
           title: `Budget Exceeded: ${usage.departmentName}`,
-          description: `The budget has been exceeded by ${formatCurrency(Math.abs(remaining), currency)}.`,
+          description: `The budget has been exceeded by ${formatCurrency(Math.abs(remaining), 'PKR')}.`,
         });
          setNotifiedBudgets(prev => new Set(prev).add(notificationId));
       } else if (remaining < lowBalanceThreshold) {
          toast({
            variant: 'warning',
            title: `Low Balance: ${usage.departmentName}`,
-           description: `Only ${formatCurrency(remaining, currency)} remains in the budget.`,
+           description: `Only ${formatCurrency(remaining, 'PKR')} remains in the budget.`,
          });
          setNotifiedBudgets(prev => new Set(prev).add(notificationId));
       }
     });
-  }, [budgetUsage, currency, toast, notifiedBudgets]);
+  }, [budgetUsage, toast, notifiedBudgets]);
   
   const handleAddBudget = () => {
     setSelectedBudget(null);
@@ -366,7 +364,7 @@ export default function BudgetPlanner({
           <div>
             <CardTitle>Budget Planner</CardTitle>
             <CardDescription>
-              Define and monitor monthly departmental budgets.
+              Define and monitor monthly departmental budgets (in PKR).
             </CardDescription>
           </div>
           <Button size="sm" onClick={handleAddBudget} className="gap-1">
@@ -427,9 +425,9 @@ export default function BudgetPlanner({
                              <Badge variant="default" className="bg-green-600 hover:bg-green-700">On Track</Badge>
                         )}
                     </TableCell>
-                    <TableCell>{formatCurrency(usage.allocated, currency)}</TableCell>
-                    <TableCell>{formatCurrency(usage.used, currency)}</TableCell>
-                    <TableCell className={isExceeded ? 'text-destructive font-bold' : ''}>{formatCurrency(remaining, currency)}</TableCell>
+                    <TableCell>{formatCurrency(usage.allocated, 'PKR')}</TableCell>
+                    <TableCell>{formatCurrency(usage.used, 'PKR')}</TableCell>
+                    <TableCell className={isExceeded ? 'text-destructive font-bold' : ''}>{formatCurrency(remaining, 'PKR')}</TableCell>
                     <TableCell><Progress value={utilization} className={`h-2 ${isExceeded ? '[&>div]:bg-destructive' : ''}`} /></TableCell>
                     <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleDeleteBudget(budget.id)}}>

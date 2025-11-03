@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -37,14 +36,12 @@ interface FinanceCalculatorProps {
   firestore: Firestore;
   employees: Employee[] | null;
   salaries: Salary[] | null;
-  currency: 'USD' | 'PKR';
 }
 
 export default function FinanceCalculator({
   firestore,
   employees,
   salaries,
-  currency,
 }: FinanceCalculatorProps) {
   const { toast } = useToast();
   const [selectedEmployeeId, setSelectedEmployeeId] = React.useState<
@@ -128,7 +125,7 @@ export default function FinanceCalculator({
       <CardHeader>
         <CardTitle>Finance Calculator</CardTitle>
         <CardDescription>
-          Quickly calculate and save payroll details.
+          Quickly calculate and save payroll details (in PKR).
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -192,15 +189,15 @@ export default function FinanceCalculator({
         <div className="space-y-3 pt-4 border-t border-dashed">
             <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground">Bonus Amount:</span>
-                <span className="font-medium">{formatCurrency(bonusAmount, currency)}</span>
+                <span className="font-medium">{formatCurrency(bonusAmount, 'PKR')}</span>
             </div>
              <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground">Tax Deduction:</span>
-                <span className="font-medium">{formatCurrency(taxAmount, currency)}</span>
+                <span className="font-medium">{formatCurrency(taxAmount, 'PKR')}</span>
             </div>
             <div className="flex justify-between items-center text-lg font-semibold">
                 <span>Final Net Salary:</span>
-                <span>{formatCurrency(netSalary, currency)}</span>
+                <span>{formatCurrency(netSalary, 'PKR')}</span>
             </div>
         </div>
 

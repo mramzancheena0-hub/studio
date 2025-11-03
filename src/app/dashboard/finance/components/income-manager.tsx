@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -71,6 +70,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 const incomeFormSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   amount: z.coerce.number().min(0.01, 'Amount must be greater than 0'),
+  currency: z.enum(['USD', 'PKR']),
   category: z.enum(["Project", "Sales", "Services", "Other"]),
   date: z.date({ required_error: 'Income date is required.' }),
 });
@@ -100,6 +100,7 @@ function IncomeForm({
     defaultValues: {
       title: '',
       amount: 0,
+      currency: 'PKR',
       category: 'Other',
       date: new Date(),
     },
@@ -115,6 +116,7 @@ function IncomeForm({
       form.reset({
         title: '',
         amount: 0,
+        currency: 'PKR',
         category: 'Other',
         date: new Date(),
       });
@@ -178,20 +180,7 @@ function IncomeForm({
               )}
             />
             <div className="grid grid-cols-2 gap-4">
-                <FormField
-                    control={form.control}
-                    name="amount"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Amount</FormLabel>
-                        <FormControl>
-                            <Input type="number" placeholder="25000.00" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                <FormField
+                 <FormField
                     control={form.control}
                     name="category"
                     render={({ field }) => (
@@ -214,7 +203,41 @@ function IncomeForm({
                         </FormItem>
                     )}
                 />
+                <FormField
+                    control={form.control}
+                    name="currency"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Currency</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select currency" />
+                                </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    <SelectItem value="PKR">PKR</SelectItem>
+                                    <SelectItem value="USD">USD</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
             </div>
+             <FormField
+                control={form.control}
+                name="amount"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Amount</FormLabel>
+                    <FormControl>
+                        <Input type="number" placeholder="25000.00" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
              <FormField
               control={form.control}
               name="date"
@@ -276,7 +299,7 @@ function IncomeForm({
 }
 
 
-export default function IncomeManager({ firestore, user, currency }: { firestore: Firestore, user: UserProfile, currency: 'USD' | 'PKR' }) {
+export default function IncomeManager({ firestore, user }: { firestore: Firestore, user: UserProfile }) {
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedIncome, setSelectedIncome] = React.useState<Income | null>(null);
   const { toast } = useToast();
@@ -352,7 +375,7 @@ export default function IncomeManager({ firestore, user, currency }: { firestore
                   <TableCell>{income.category}</TableCell>
                   <TableCell>{format(new Date(income.date), 'PPP')}</TableCell>
                   <TableCell>{income.addedByName}</TableCell>
-                  <TableCell className="text-right font-medium">{formatCurrency(income.amount, currency)}</TableCell>
+                  <TableCell className="text-right font-medium">{formatCurrency(income.amount, income.currency)}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
