@@ -77,7 +77,7 @@ export type Expense = {
     id: string;
     title: string;
     amount: number;
-    category: "Utilities" | "Rent" | "Software" | "Marketing" | "Travel" | "Other";
+    category: "Utilities" | "Rent" | "Software" | "Marketing" | "Travel" | "Salary" | "Other";
     date: string;
     addedBy: string;
     addedByName: string;
@@ -92,3 +92,6 @@ export type Income = {
     addedBy: string;
     addedByName: string;
 };
+
+
+    

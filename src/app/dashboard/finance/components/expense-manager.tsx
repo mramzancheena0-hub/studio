@@ -78,7 +78,7 @@ const formatCurrency = (amount: number) => {
 const expenseFormSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   amount: z.coerce.number().min(0.01, 'Amount must be greater than 0'),
-  category: z.enum(["Utilities", "Rent", "Software", "Marketing", "Travel", "Other"]),
+  category: z.enum(["Utilities", "Rent", "Software", "Marketing", "Travel", "Salary", "Other"]),
   date: z.date({ required_error: 'Expense date is required.' }),
 });
 
@@ -215,6 +215,7 @@ function ExpenseForm({
                                     <SelectItem value="Software">Software</SelectItem>
                                     <SelectItem value="Marketing">Marketing</SelectItem>
                                     <SelectItem value="Travel">Travel</SelectItem>
+                                    <SelectItem value="Salary">Salary</SelectItem>
                                     <SelectItem value="Other">Other</SelectItem>
                                 </SelectContent>
                             </Select>
@@ -398,5 +399,7 @@ export default function ExpenseManager({ firestore, user }: { firestore: Firesto
     </Card>
   );
 }
+
+    
 
     
