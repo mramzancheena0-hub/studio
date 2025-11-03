@@ -55,18 +55,21 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmployeeForm } from './components/employee-form';
 import { useToast } from '@/hooks/use-toast';
 import { useDoc } from '@/firebase/firestore/use-doc';
+import { sendPasswordResetAction } from '@/app/actions';
 
 function EmployeeTable({
   employees,
   isLoading,
   onEdit,
   onDelete,
+  onResetPassword,
   canManage,
 }: {
   employees: Employee[] | null;
   isLoading: boolean;
   onEdit: (employee: Employee) => void;
   onDelete: (employee: Employee) => void;
+  onResetPassword: (employee: Employee) => void;
   canManage: boolean;
 }) {
   if (isLoading) {
@@ -174,6 +177,9 @@ function EmployeeTable({
                       <DropdownMenuItem onClick={() => onEdit(employee)}>
                         Edit
                       </DropdownMenuItem>
+                       <DropdownMenuItem onClick={() => onResetPassword(employee)}>
+                        Reset Password
+                      </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         className="text-destructive"
@@ -207,6 +213,7 @@ export default function EmployeesPage() {
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
   const [employeeToDelete, setEmployeeToDelete] = React.useState<Employee | null>(null);
+  const [employeeToReset, setEmployeeToReset] = React.useState<Employee | null>(null);
   const [activeTab, setActiveTab] = React.useState('all');
 
   const userProfileRef = useMemoFirebase(
@@ -250,6 +257,10 @@ export default function EmployeesPage() {
     setEmployeeToDelete(employee);
   };
 
+  const handleResetRequest = (employee: Employee) => {
+    setEmployeeToReset(employee);
+  };
+
   const handleDeleteConfirm = async () => {
     if (employeeToDelete) {
       try {
@@ -272,11 +283,39 @@ export default function EmployeesPage() {
     }
   };
 
+  const handleResetConfirm = async () => {
+    if (!employeeToReset) return;
+
+    const result = await sendPasswordResetAction(employeeToReset.email);
+
+    if (result.success) {
+      toast({
+        title: 'Password Reset Email Sent',
+        description: `An email has been sent to ${employeeToReset.name} with instructions to reset their password.`,
+      });
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to Send Email',
+        description: result.error || 'An unexpected error occurred.',
+      });
+    }
+    setEmployeeToReset(null);
+  };
+
+
   const tableData = {
     all: { employees: allEmployees, isLoading: isLoadingAll },
     active: { employees: activeEmployees, isLoading: isLoadingActive },
     inactive: { employees: inactiveEmployees, isLoading: isLoadingInactive },
   }[activeTab];
+
+  const commonTableProps = {
+    onEdit: handleEditEmployee,
+    onDelete: handleDeleteRequest,
+    onResetPassword: handleResetRequest,
+    canManage: canManage ?? false,
+  }
 
   return (
     <div className="space-y-4">
@@ -307,13 +346,13 @@ export default function EmployeesPage() {
               <TabsTrigger value="inactive">Inactive</TabsTrigger>
             </TabsList>
             <TabsContent value="all">
-              <EmployeeTable employees={allEmployees} isLoading={isLoadingAll} onEdit={handleEditEmployee} onDelete={handleDeleteRequest} canManage={canManage ?? false} />
+              <EmployeeTable employees={allEmployees} isLoading={isLoadingAll} {...commonTableProps} />
             </TabsContent>
             <TabsContent value="active">
-              <EmployeeTable employees={activeEmployees} isLoading={isLoadingActive} onEdit={handleEditEmployee} onDelete={handleDeleteRequest} canManage={canManage ?? false} />
+              <EmployeeTable employees={activeEmployees} isLoading={isLoadingActive} {...commonTableProps} />
             </TabsContent>
             <TabsContent value="inactive">
-              <EmployeeTable employees={inactiveEmployees} isLoading={isLoadingInactive} onEdit={handleEditEmployee} onDelete={handleDeleteRequest} canManage={canManage ?? false} />
+              <EmployeeTable employees={inactiveEmployees} isLoading={isLoadingInactive} {...commonTableProps} />
             </TabsContent>
           </Tabs>
         </CardContent>
@@ -346,8 +385,25 @@ export default function EmployeesPage() {
           </AlertDialogContent>
         </AlertDialog>
       )}
+
+      {employeeToReset && (
+         <AlertDialog open={!!employeeToReset} onOpenChange={(isOpen) => !isOpen && setEmployeeToReset(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirm Password Reset</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will send a password reset email to <strong>{employeeToReset.name}</strong> at the address <strong>{employeeToReset.email}</strong>. Are you sure you want to proceed?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setEmployeeToReset(null)}>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleResetConfirm}>
+                Send Email
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
 }
-
-    
