@@ -14,6 +14,79 @@ import type { Attendance } from '@/lib/types';
 import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 
+function TeamAttendanceLog() {
+    const firestore = useFirestore();
+    const todayStr = format(new Date(), 'yyyy-MM-dd');
+
+    const teamAttendanceQuery = useMemoFirebase(() => 
+        query(collectionGroup(firestore, 'attendanceRecords'), where("date", "==", todayStr))
+    , [firestore, todayStr]);
+
+    const { data: teamAttendanceRecords, isLoading: teamIsLoading } = useCollection<Attendance>(teamAttendanceQuery);
+
+    const getBadgeVariant = (status: string) => {
+        switch(status) {
+            case 'Present':
+                return 'default'
+            case 'On Leave':
+                return 'secondary'
+            case 'Absent':
+                return 'destructive'
+            default:
+                return 'outline'
+        }
+    }
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Team Attendance Log</CardTitle>
+                <CardDescription>Today's attendance report for your team.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Employee</TableHead>
+                            <TableHead>Check-in Time</TableHead>
+                            <TableHead>Check-out Time</TableHead>
+                            <TableHead className="text-right">Status</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {teamIsLoading ? (
+                            <TableRow>
+                                <TableCell colSpan={4} className="text-center">
+                                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
+                                </TableCell>
+                            </TableRow>
+                        ) : teamAttendanceRecords && teamAttendanceRecords.length > 0 ? (
+                            teamAttendanceRecords.map(record => (
+                                <TableRow key={record.id}>
+                                    <TableCell className="font-medium">{record.employeeName}</TableCell>
+                                    <TableCell>{record.checkIn ? format(new Date(record.checkIn), 'p') : 'N/A'}</TableCell>
+                                    <TableCell>{record.checkOut ? format(new Date(record.checkOut), 'p') : 'N/A'}</TableCell>
+                                    <TableCell className="text-right">
+                                        <Badge variant={getBadgeVariant(record.status)}>
+                                            {record.status}
+                                        </Badge>
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        ) : (
+                            <TableRow>
+                                <TableCell colSpan={4} className="text-center text-muted-foreground">
+                                    No attendance records for today.
+                                </TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+    );
+}
+
 export default function AttendancePage() {
     const { user } = useUser();
     const firestore = useFirestore();
@@ -32,15 +105,6 @@ export default function AttendancePage() {
     , [userAttendanceCollectionRef, todayStr]);
 
     const { data: todayAttendance, isLoading } = useCollection<Attendance>(todayAttendanceQuery);
-
-    const teamAttendanceQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collectionGroup(firestore, 'attendanceRecords'), where("date", "==", todayStr));
-    }, [firestore, todayStr]);
-
-
-    const { data: teamAttendanceRecords, isLoading: teamIsLoading } = useCollection<Attendance>(teamAttendanceQuery);
-
 
     const todaysRecord = todayAttendance?.[0];
     const isCheckedIn = !!todaysRecord && !todaysRecord.checkOut;
@@ -92,19 +156,6 @@ export default function AttendancePage() {
             description: `You checked out at ${new Date().toLocaleTimeString()}.`,
         });
     }
-    
-    const getBadgeVariant = (status: string) => {
-        switch(status) {
-            case 'Present':
-                return 'default'
-            case 'On Leave':
-                return 'secondary'
-            case 'Absent':
-                return 'destructive'
-            default:
-                return 'outline'
-        }
-    }
 
     return (
         <div className="space-y-6">
@@ -150,52 +201,8 @@ export default function AttendancePage() {
                 </CardContent>
             </Card>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Team Attendance Log</CardTitle>
-                    <CardDescription>Today's attendance report for your team.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Employee</TableHead>
-                                <TableHead>Check-in Time</TableHead>
-                                <TableHead>Check-out Time</TableHead>
-                                <TableHead className="text-right">Status</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {teamIsLoading ? (
-                                <TableRow>
-                                    <TableCell colSpan={4} className="text-center">
-                                        <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
-                                    </TableCell>
-                                </TableRow>
-                            ) : teamAttendanceRecords && teamAttendanceRecords.length > 0 ? (
-                                teamAttendanceRecords.map(record => (
-                                    <TableRow key={record.id}>
-                                        <TableCell className="font-medium">{record.employeeName}</TableCell>
-                                        <TableCell>{record.checkIn ? format(new Date(record.checkIn), 'p') : 'N/A'}</TableCell>
-                                        <TableCell>{record.checkOut ? format(new Date(record.checkOut), 'p') : 'N/A'}</TableCell>
-                                        <TableCell className="text-right">
-                                            <Badge variant={getBadgeVariant(record.status)}>
-                                                {record.status}
-                                            </Badge>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            ) : (
-                                <TableRow>
-                                    <TableCell colSpan={4} className="text-center text-muted-foreground">
-                                        No attendance records for today.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+            {firestore && <TeamAttendanceLog />}
+
         </div>
     )
 }
