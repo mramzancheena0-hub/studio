@@ -8,7 +8,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from 'firebase/auth';
-import { doc, setDoc, getDoc, Firestore } from 'firebase/firestore';
+import { doc, getDoc, Firestore } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,6 +33,7 @@ import { Briefcase, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { UserProfile } from '@/lib/types';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { placeholderImages } from '@/lib/placeholder-images';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
@@ -50,12 +51,13 @@ async function createUserProfile(
   const docSnap = await getDoc(userProfileRef);
 
   if (!docSnap.exists()) {
+    const randomAvatar = placeholderImages[Math.floor(Math.random() * placeholderImages.length)].imageUrl;
     const newUserProfile: UserProfile = {
       id: userId,
       email: email,
-      name: email.split('@')[0], // Default name from email
-      role: 'HR', // Default role
-      avatar: `https://i.pravatar.cc/150?u=${userId}`,
+      name: email.split('@')[0].replace(/[^a-zA-Z0-9]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+      role: 'HR', // Default role for new signups
+      avatar: randomAvatar,
     };
     setDocumentNonBlocking(userProfileRef, newUserProfile, { merge: true });
   }
@@ -63,6 +65,7 @@ async function createUserProfile(
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState('login');
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
@@ -77,13 +80,12 @@ export default function LoginPage() {
   });
 
   const handleAuthAction = async (
-    action: 'login' | 'signup',
     values: z.infer<typeof formSchema>
   ) => {
     setIsLoading(true);
     try {
       let userCredential;
-      if (action === 'signup') {
+      if (activeTab === 'signup') {
         userCredential = await createUserWithEmailAndPassword(
           auth,
           values.email,
@@ -123,8 +125,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40">
-       <Card className="w-full max-w-md mx-4">
+    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
+       <Card className="w-full max-w-md mx-auto animate-in fade-in-50 zoom-in-95 duration-500">
          <CardHeader className="text-center">
             <div className="flex justify-center items-center gap-2 mb-4">
                 <Briefcase className="w-10 h-10 text-primary" />
@@ -136,22 +138,17 @@ export default function LoginPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="login" className="w-full">
+          <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="login">Login</TabsTrigger>
               <TabsTrigger value="signup">Sign Up</TabsTrigger>
             </TabsList>
             <Form {...form}>
               <form
-                onSubmit={form.handleSubmit((values) =>
-                  handleAuthAction(
-                    form.watch('email') ? 'login' : 'signup',
-                    values
-                  )
-                )}
-                className="space-y-4"
+                onSubmit={form.handleSubmit(handleAuthAction)}
+                className="space-y-4 pt-4"
               >
-                <TabsContent value="login" className="space-y-4">
+                <TabsContent value="login" className="space-y-4 m-0">
                   <FormField
                     control={form.control}
                     name="email"
@@ -190,15 +187,12 @@ export default function LoginPage() {
                     type="submit"
                     className="w-full"
                     disabled={isLoading}
-                    onClick={form.handleSubmit((values) =>
-                      handleAuthAction('login', values)
-                    )}
                   >
                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Login
                   </Button>
                 </TabsContent>
-                <TabsContent value="signup" className="space-y-4">
+                <TabsContent value="signup" className="space-y-4 m-0">
                   <FormField
                     control={form.control}
                     name="email"
@@ -237,9 +231,6 @@ export default function LoginPage() {
                     type="submit"
                     className="w-full"
                     disabled={isLoading}
-                    onClick={form.handleSubmit((values) =>
-                      handleAuthAction('signup', values)
-                    )}
                   >
                      {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Sign Up

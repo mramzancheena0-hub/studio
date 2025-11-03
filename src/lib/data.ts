@@ -1,16 +1,16 @@
 
 import type { Employee, Attendance, Performance, Content, Leave, Salary } from './types';
-import placeholderImages from './placeholder-images.json';
+import { placeholderImages } from './placeholder-images';
 
 export const employees: Employee[] = [
-  { id: 'EMP001', name: 'Alice Johnson', email: 'alice@example.com', avatar: placeholderImages.placeholderImages[0].imageUrl, department: 'Engineering', role: 'Team Leader', status: 'Active', joiningDate: '2022-01-15' },
-  { id: 'EMP002', name: 'Bob Williams', email: 'bob@example.com', avatar: placeholderImages.placeholderImages[1].imageUrl, department: 'Engineering', role: 'Employee', status: 'Active', joiningDate: '2022-03-20' },
-  { id: 'EMP003', name: 'Charlie Brown', email: 'charlie@example.com', avatar: placeholderImages.placeholderImages[2].imageUrl, department: 'Marketing', role: 'Employee', status: 'Active', joiningDate: '2022-05-10' },
-  { id: 'EMP004', name: 'Diana Miller', email: 'diana@example.com', avatar: placeholderImages.placeholderImages[3].imageUrl, department: 'HR', role: 'HR', status: 'Active', joiningDate: '2021-11-01' },
-  { id: 'EMP005', name: 'Ethan Davis', email: 'ethan@example.com', avatar: placeholderImages.placeholderImages[4].imageUrl, department: 'Sales', role: 'Employee', status: 'Inactive', joiningDate: '2023-02-28' },
-  { id: 'EMP006', name: 'Fiona Garcia', email: 'fiona@example.com', avatar: placeholderImages.placeholderImages[5].imageUrl, department: 'IT', role: 'IT Support', status: 'Active', joiningDate: '2023-04-12' },
-  { id: 'EMP007', name: 'George Wilson', email: 'george@example.com', avatar: placeholderImages.placeholderImages[6].imageUrl, department: 'Engineering', role: 'Admin', status: 'Active', joiningDate: '2020-08-19' },
-  { id: 'EMP008', name: 'Hannah Moore', email: 'hannah@example.com', avatar: placeholderImages.placeholderImages[7].imageUrl, department: 'Marketing', role: 'Team Leader', status: 'Active', joiningDate: '2021-09-05' },
+  { id: 'EMP001', name: 'Alice Johnson', email: 'alice@example.com', avatar: placeholderImages[0].imageUrl, department: 'Engineering', role: 'Team Leader', status: 'Active', joiningDate: '2022-01-15' },
+  { id: 'EMP002', name: 'Bob Williams', email: 'bob@example.com', avatar: placeholderImages[1].imageUrl, department: 'Engineering', role: 'Employee', status: 'Active', joiningDate: '2022-03-20' },
+  { id: 'EMP003', name: 'Charlie Brown', email: 'charlie@example.com', avatar: placeholderImages[2].imageUrl, department: 'Marketing', role: 'Employee', status: 'Active', joiningDate: '2022-05-10' },
+  { id: 'EMP004', name: 'Diana Miller', email: 'diana@example.com', avatar: placeholderImages[3].imageUrl, department: 'HR', role: 'HR', status: 'Active', joiningDate: '2021-11-01' },
+  { id: 'EMP005', name: 'Ethan Davis', email: 'ethan@example.com', avatar: placeholderImages[4].imageUrl, department: 'Sales', role: 'Employee', status: 'Inactive', joiningDate: '2023-02-28' },
+  { id: 'EMP006', name: 'Fiona Garcia', email: 'fiona@example.com', avatar: placeholderImages[5].imageUrl, department: 'IT', role: 'IT Support', status: 'Active', joiningDate: '2023-04-12' },
+  { id: 'EMP007', name: 'George Wilson', email: 'george@example.com', avatar: placeholderImages[6].imageUrl, department: 'Engineering', role: 'Admin', status: 'Active', joiningDate: '2020-08-19' },
+  { id: 'EMP008', name: 'Hannah Moore', email: 'hannah@example.com', avatar: placeholderImages[7].imageUrl, department: 'Marketing', role: 'Team Leader', status: 'Active', joiningDate: '2021-09-05' },
 ];
 
 export const attendanceRecords: Attendance[] = [
@@ -54,10 +54,10 @@ export const leaveRequests: Leave[] = [
 ];
 
 export const salaryData: Salary[] = [
-  { id: 'SAL001', employeeId: 'EMP001', baseSalary: 6000, bonus: 500, deductions: 250 },
-  { id: 'SAL002', employeeId: 'EMP002', baseSalary: 5000, bonus: 300, deductions: 200 },
-  { id: 'SAL003', employeeId: 'EMP003', baseSalary: 4500, bonus: 0, deductions: 150 },
-  { id: 'SAL004', employeeId: 'EMP004', baseSalary: 5500, bonus: 400, deductions: 220 },
-  { id: 'SAL005', employeeId: 'EMP006', baseSalary: 5200, bonus: 350, deductions: 210 },
-  { id: 'SAL006', employeeId: 'EMP007', baseSalary: 7000, bonus: 1000, deductions: 400 },
+  { id: 'SAL001', employeeId: 'EMP001', date: '2024-07-31', basePay: 6000, bonuses: 500, deductions: 250 },
+  { id: 'SAL002', employeeId: 'EMP002', date: '2024-07-31', basePay: 5000, bonuses: 300, deductions: 200 },
+  { id: 'SAL003', employeeId: 'EMP003', date: '2024-07-31', basePay: 4500, bonuses: 0, deductions: 150 },
+  { id: 'SAL004', employeeId: 'EMP004', date: '2024-07-31', basePay: 5500, bonuses: 400, deductions: 220 },
+  { id: 'SAL006', employeeId: 'EMP006', date: '2024-07-31', basePay: 5200, bonuses: 350, deductions: 210 },
+  { id: 'SAL007', employeeId: 'EMP007', date: '2024-07-31', basePay: 7000, bonuses: 1000, deductions: 400 },
 ];
