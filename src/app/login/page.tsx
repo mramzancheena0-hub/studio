@@ -35,17 +35,26 @@ import type { UserProfile } from '@/lib/types';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { placeholderImages } from '@/lib/placeholder-images';
 
-const formSchema = z.object({
+const loginSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
   password: z
     .string()
     .min(6, { message: 'Password must be at least 6 characters.' }),
 });
 
+const signupSchema = z.object({
+    name: z.string().min(1, { message: 'Name is required.' }),
+    email: z.string().email({ message: 'Invalid email address.' }),
+    password: z
+        .string()
+        .min(6, { message: 'Password must be at least 6 characters.' }),
+});
+
 async function createUserProfile(
   firestore: Firestore,
   userId: string,
-  email: string
+  email: string,
+  name: string,
 ) {
   const userProfileRef = doc(firestore, 'users', userId);
   const docSnap = await getDoc(userProfileRef);
@@ -55,8 +64,8 @@ async function createUserProfile(
     const newUserProfile: UserProfile = {
       id: userId,
       email: email,
-      name: email.split('@')[0].replace(/[^a-zA-Z0-9]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-      role: 'HR', // Default role for new signups
+      name: name,
+      role: 'Employee', // Default role for new signups
       avatar: randomAvatar,
     };
     setDocumentNonBlocking(userProfileRef, newUserProfile, { merge: true });
@@ -71,16 +80,22 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<z.infer<typeof signupSchema>>({
+    resolver: zodResolver(activeTab === 'signup' ? signupSchema : loginSchema),
     defaultValues: {
+      name: '',
       email: '',
       password: '',
     },
   });
+  
+  React.useEffect(() => {
+    form.reset();
+  }, [activeTab, form]);
+
 
   const handleAuthAction = async (
-    values: z.infer<typeof formSchema>
+    values: z.infer<typeof signupSchema>
   ) => {
     setIsLoading(true);
     try {
@@ -94,7 +109,8 @@ export default function LoginPage() {
         await createUserProfile(
           firestore,
           userCredential.user.uid,
-          values.email
+          values.email,
+          values.name
         );
         toast({
           title: 'Account Created',
@@ -193,6 +209,23 @@ export default function LoginPage() {
                   </Button>
                 </TabsContent>
                 <TabsContent value="signup" className="space-y-4 m-0">
+                    <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Full Name</FormLabel>
+                            <FormControl>
+                            <Input
+                                placeholder="John Doe"
+                                {...field}
+                                disabled={isLoading}
+                            />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
                   <FormField
                     control={form.control}
                     name="email"
