@@ -54,9 +54,14 @@ service cloud.firestore {
     }
 
     match /users/{userId}/attendanceRecords/{attendanceRecordId} {
-      allow get, list: if isOwner(userId) || isOneOfRoles(['Admin', 'HR', 'Team Leader']);
+      allow get: if isOwner(userId) || isOneOfRoles(['Admin', 'HR', 'Team Leader']);
+      allow list: if isOwner(userId);
       allow create, update: if isOwner(userId);
       allow delete: if isOneOfRoles(['Admin', 'HR']);
+    }
+
+    match /{path=**}/attendanceRecords/{attendanceRecordId} {
+       allow list: if isOneOfRoles(['Admin', 'HR', 'Team Leader']);
     }
 
     match /users/{userId}/performanceReviews/{performanceReviewId} {

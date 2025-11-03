@@ -8,7 +8,7 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, Timestamp, doc, addDoc } from 'firebase/firestore';
+import { collection, query, where, Timestamp, doc, addDoc, collectionGroup } from 'firebase/firestore';
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import type { Attendance } from '@/lib/types';
 import { format } from 'date-fns';
@@ -33,13 +33,9 @@ export default function AttendancePage() {
 
     const { data: todayAttendance, isLoading } = useCollection<Attendance>(todayAttendanceQuery);
 
-    const teamAttendanceCollectionRef = useMemoFirebase(() => 
-        firestore ? collection(firestore, 'users', 'allUsers', 'attendanceRecords') : null
-    , [firestore]);
-
     const teamAttendanceQuery = useMemoFirebase(() => 
-        teamAttendanceCollectionRef ? query(teamAttendanceCollectionRef, where("date", "==", todayStr)) : null
-    , [teamAttendanceCollectionRef, todayStr]);
+        firestore ? query(collectionGroup(firestore, 'attendanceRecords'), where("date", "==", todayStr)) : null
+    , [firestore, todayStr]);
 
     const { data: teamAttendanceRecords, isLoading: teamIsLoading } = useCollection<Attendance>(teamAttendanceQuery);
 
