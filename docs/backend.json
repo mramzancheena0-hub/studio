@@ -84,6 +84,10 @@
         "hourlyRate": {
           "type": "number",
           "description": "The employee's hourly rate for calculating payroll deductions."
+        },
+        "password": {
+          "type": "string",
+          "description": "The employee's initial password for login."
         }
       },
       "required": [

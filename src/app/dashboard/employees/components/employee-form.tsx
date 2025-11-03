@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -40,10 +41,11 @@ import { CalendarIcon, Loader2, UploadCloud } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { type Employee } from '@/lib/types';
-import { useFirestore, setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { placeholderImages } from '@/lib/placeholder-images';
+import { createEmployeeUser } from '@/app/actions';
 
 const employeeFormSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -55,6 +57,16 @@ const employeeFormSchema = z.object({
   cnic: z.string().optional(),
   contact: z.string().optional(),
   avatar: z.string().optional(),
+  password: z.string().optional(),
+  confirmPassword: z.string().optional(),
+}).refine((data) => {
+    if (data.password || data.confirmPassword) {
+        return data.password === data.confirmPassword;
+    }
+    return true;
+}, {
+  message: "Passwords don't match",
+  path: ['confirmPassword'],
 });
 
 type EmployeeFormValues = z.infer<typeof employeeFormSchema>;
@@ -88,6 +100,8 @@ export function EmployeeForm({
       cnic: '',
       contact: '',
       avatar: '',
+      password: '',
+      confirmPassword: '',
     },
   });
 
@@ -97,6 +111,8 @@ export function EmployeeForm({
         form.reset({
           ...employee,
           joiningDate: new Date(employee.joiningDate),
+          password: '',
+          confirmPassword: '',
         });
         setAvatarPreview(employee.avatar);
       } else {
@@ -110,6 +126,8 @@ export function EmployeeForm({
           cnic: '',
           contact: '',
           avatar: `https://picsum.photos/seed/${Math.random()}/150/150`,
+          password: '',
+          confirmPassword: '',
         });
         setAvatarPreview(null);
       }
@@ -122,8 +140,6 @@ export function EmployeeForm({
       const reader = new FileReader();
       reader.onloadend = () => {
         setAvatarPreview(reader.result as string);
-        // In a real app, you'd upload this file and get a URL
-        // For now, we simulate this with a new placeholder
         const randomAvatar = placeholderImages[Math.floor(Math.random() * placeholderImages.length)].imageUrl;
         form.setValue('avatar', randomAvatar);
          toast({
@@ -156,32 +172,36 @@ export function EmployeeForm({
   
   const handleContactChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let value = e.target.value.replace(/[^\d]/g, '');
-    if (value.length > 12) value = value.slice(0, 12);
-    
-    let formattedValue = '';
-    if (value.length > 2) {
-      formattedValue += `+${value.substring(0, 2)}`;
-      if (value.length > 5) {
-        formattedValue += ` ${value.substring(2, 5)}`;
-        if (value.length > 5) {
-            formattedValue += `-${value.substring(5)}`;
-        }
-      } else {
-        formattedValue += ` ${value.substring(2)}`;
-      }
-    } else {
-      formattedValue = `+${value}`;
+    if (value.startsWith('92')) {
+        value = value.substring(2);
+    }
+    if (value.length > 10) {
+        value = value.slice(0, 10);
     }
     
+    let formattedValue = '+92';
+    if (value.length > 0) {
+      formattedValue += ' ' + value.substring(0, 3);
+    }
+    if (value.length > 3) {
+      formattedValue += '-' + value.substring(3);
+    }
     form.setValue('contact', formattedValue);
   };
 
   const onSubmit = async (values: EmployeeFormValues) => {
     if (!firestore) return;
     setIsSubmitting(true);
+    
     const employeeData = {
-      ...values,
+      name: values.name,
+      email: values.email,
+      department: values.department,
+      role: values.role,
+      status: values.status,
       joiningDate: values.joiningDate.toISOString(),
+      cnic: values.cnic,
+      contact: values.contact,
       avatar:
         values.avatar ||
         `https://picsum.photos/seed/${values.email}/150/150`,
@@ -195,23 +215,34 @@ export function EmployeeForm({
           title: 'Employee Updated',
           description: `${values.name}'s profile has been updated.`,
         });
+        onOpenChange(false);
       } else {
-        const employeesRef = collection(firestore, 'employees');
-        const newDocRef = doc(employeesRef);
-        setDocumentNonBlocking(newDocRef, { ...employeeData, id: newDocRef.id }, { merge: false });
-        
-        toast({
-          title: 'Employee Added',
-          description: `${values.name} has been added to the system.`,
-        });
+        if (!values.password || values.password.length < 6) {
+          form.setError('password', { type: 'manual', message: 'Password must be at least 6 characters.' });
+          setIsSubmitting(false);
+          return;
+        }
+        const result = await createEmployeeUser(employeeData, values.password);
+        if (result.success) {
+            toast({
+              title: 'Employee Added',
+              description: `${values.name} has been added to the system.`,
+            });
+            onOpenChange(false);
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'Failed to Create Employee',
+                description: result.error,
+            });
+        }
       }
-      onOpenChange(false);
     } catch (error) {
-      console.error('Error preparing to save employee:', error);
+      console.error('Error saving employee:', error);
       toast({
         variant: 'destructive',
         title: 'Uh oh! Something went wrong.',
-        description: 'Could not save employee details. See console for more info.',
+        description: 'Could not save employee details.',
       });
     } finally {
       setIsSubmitting(false);
@@ -230,7 +261,7 @@ export function EmployeeForm({
           <DialogDescription>
             {employee
               ? "Update the employee's details."
-              : 'Fill in the details to add a new employee.'}
+              : 'Fill in the details to add a new employee and create their login.'}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -280,12 +311,42 @@ export function EmployeeForm({
                     <FormItem className="sm:col-span-2">
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                        <Input placeholder="john.doe@example.com" {...field} />
+                        <Input placeholder="john.doe@example.com" {...field} disabled={!!employee} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
                 )}
                 />
+                {!employee && (
+                    <>
+                        <FormField
+                            control={form.control}
+                            name="password"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Password</FormLabel>
+                                <FormControl>
+                                    <Input type="password" placeholder="••••••••" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="confirmPassword"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Confirm Password</FormLabel>
+                                <FormControl>
+                                    <Input type="password" placeholder="••••••••" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </>
+                )}
                 <FormField
                 control={form.control}
                 name="department"
@@ -351,7 +412,7 @@ export function EmployeeForm({
                     <FormItem>
                     <FormLabel>Contact Number</FormLabel>
                     <FormControl>
-                        <Input placeholder="+92 300-1234567" {...field} onChange={handleContactChange} maxLength={15} />
+                        <Input placeholder="+92 300-1234567" {...field} onChange={handleContactChange} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
@@ -435,7 +496,7 @@ export function EmployeeForm({
                     Saving...
                   </>
                 ) : (
-                  'Save Employee'
+                  employee ? 'Save Changes' : 'Create Employee'
                 )}
               </Button>
             </DialogFooter>

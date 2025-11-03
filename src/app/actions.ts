@@ -4,7 +4,8 @@
 import { generatePerformanceSummary, type PerformanceSummaryInput } from "@/ai/flows/generate-performance-summary";
 import { sendEmail, type EmailInput } from "@/ai/flows/send-email-flow";
 import { initializeFirebase } from "@/firebase";
-import { reauthenticateWithCredential, EmailAuthProvider, updatePassword, sendPasswordResetEmail as firebaseSendPasswordResetEmail } from "firebase/auth";
+import { reauthenticateWithCredential, EmailAuthProvider, updatePassword, sendPasswordResetEmail as firebaseSendPasswordResetEmail, createUserWithEmailAndPassword } from "firebase/auth";
+import { doc, setDoc, collection } from "firebase/firestore";
 
 export async function getAiSummary(input: PerformanceSummaryInput) {
     try {
@@ -28,11 +29,6 @@ export async function sendEmailAction(input: EmailInput) {
 
 export async function sendPasswordResetAction(email: string) {
     try {
-        // We need an auth instance on the server.
-        // The client-side `getAuth()` won't work here.
-        // This is a bit of a workaround to get a server-side auth context
-        // to send the email. In a full-stack app with a backend,
-        // you would use the Firebase Admin SDK.
         const { auth } = initializeFirebase();
         await firebaseSendPasswordResetEmail(auth, email);
         return { success: true };
@@ -51,11 +47,9 @@ export async function changePasswordAction({ currentPassword, newPassword }: { c
             return { success: false, error: "No user is currently signed in or user has no email." };
         }
 
-        // Re-authenticate user
         const credential = EmailAuthProvider.credential(user.email, currentPassword);
         await reauthenticateWithCredential(user, credential);
         
-        // If re-authentication is successful, update password
         await updatePassword(user, newPassword);
 
         return { success: true };
@@ -64,6 +58,37 @@ export async function changePasswordAction({ currentPassword, newPassword }: { c
         let errorMessage = "Failed to change password. Please try again.";
         if (error.code === 'auth/wrong-password') {
             errorMessage = "Incorrect current password. Please try again.";
+        }
+        return { success: false, error: errorMessage };
+    }
+}
+
+export async function createEmployeeUser(employeeData: any, password: any) {
+    const { auth, firestore } = initializeFirebase();
+    try {
+        const userCredential = await createUserWithEmailAndPassword(auth, employeeData.email, password);
+        const user = userCredential.user;
+
+        const employeeDocRef = doc(firestore, 'employees', user.uid);
+        await setDoc(employeeDocRef, { ...employeeData, id: user.uid });
+
+        const userProfileDocRef = doc(firestore, 'users', user.uid);
+        await setDoc(userProfileDocRef, {
+            id: user.uid,
+            name: employeeData.name,
+            email: employeeData.email,
+            avatar: employeeData.avatar,
+            role: employeeData.role,
+        });
+
+        return { success: true, uid: user.uid };
+    } catch (error: any) {
+        console.error("Error creating employee and user:", error);
+        let errorMessage = "Failed to create employee. Please try again.";
+        if (error.code === 'auth/email-already-in-use') {
+            errorMessage = 'This email address is already in use by another account.';
+        } else if (error.code === 'auth/weak-password') {
+            errorMessage = 'The password is too weak. Please use a stronger password.';
         }
         return { success: false, error: errorMessage };
     }
