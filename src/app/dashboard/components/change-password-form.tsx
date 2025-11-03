@@ -26,6 +26,11 @@ import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { changePasswordAction } from '@/app/actions';
+import { useUser } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { useAuth } from '@/firebase/provider';
+import { useRouter } from 'next/navigation';
+
 
 const passwordFormSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required'),
@@ -46,6 +51,10 @@ interface ChangePasswordFormProps {
 export function ChangePasswordForm({ isOpen, onOpenChange }: ChangePasswordFormProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const { user } = useUser();
+  const auth = useAuth();
+  const router = useRouter();
+
 
   const form = useForm<PasswordFormValues>({
     resolver: zodResolver(passwordFormSchema),
@@ -57,19 +66,31 @@ export function ChangePasswordForm({ isOpen, onOpenChange }: ChangePasswordFormP
   });
 
   const onSubmit = async (values: PasswordFormValues) => {
+    if (!user || !user.email) {
+      toast({
+        variant: 'destructive',
+        title: 'Not Authenticated',
+        description: 'You must be logged in to change your password.',
+      });
+      return;
+    }
     setIsSubmitting(true);
     
     const result = await changePasswordAction({
       currentPassword: values.currentPassword,
       newPassword: values.newPassword,
+      email: user.email,
     });
     
     if (result.success) {
       toast({
         title: 'Password Changed',
-        description: 'Your password has been successfully updated.',
+        description: 'Your password has been successfully updated. You will now be logged out.',
       });
       onOpenChange(false);
+      // Log the user out for security
+      await signOut(auth);
+      router.push('/login');
     } else {
       toast({
         variant: 'destructive',

@@ -61,14 +61,21 @@ const employeeFormSchema = z.object({
   password: z.string().optional(),
   confirmPassword: z.string().optional(),
 }).refine((data) => {
+    // When creating a new employee, password is required
+    if (!data.cnic) { // A proxy for new employee, since cnic is not on the base type
+        if (!data.password || data.password.length < 6) return false;
+        return data.password === data.confirmPassword;
+    }
+    // When editing, if one password field is filled, they must match
     if (data.password || data.confirmPassword) {
         return data.password === data.confirmPassword;
     }
     return true; // Passwords are not required for editing, so no validation needed
 }, {
-  message: "Passwords don't match",
+  message: "Passwords don't match or are too short.",
   path: ['confirmPassword'],
 });
+
 
 type EmployeeFormValues = z.infer<typeof employeeFormSchema>;
 
@@ -174,21 +181,23 @@ export function EmployeeForm({
   };
   
   const handleContactChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let value = e.target.value.replace(/[^\d+]/g, '');
-
-    if (value.length > 0 && !value.startsWith('+')) {
-        value = '+' + value;
+    let value = e.target.value.replace(/[^\d]/g, '');
+    if (!value.startsWith('92')) {
+        if (value.length > 0) value = '92' + value;
+        else value = '92';
     }
-    
+    value = '+' + value;
+
     if (value.length > 13) value = value.slice(0, 13);
 
     let formattedValue = value;
-    if (value.length > 3 && value.length <= 6) {
-        formattedValue = `${value.slice(0,3)} ${value.slice(3)}`;
-    } else if (value.length > 6) {
-        formattedValue = `${value.slice(0,3)} ${value.slice(3,6)}-${value.slice(6)}`;
+    if (value.length > 3) {
+      formattedValue = `${value.slice(0, 3)} ${value.slice(3, 6)}`;
+      if (value.length > 6) {
+        formattedValue += `-${value.slice(6)}`;
+      }
     }
-
+    
     form.setValue('contact', formattedValue);
   };
 
