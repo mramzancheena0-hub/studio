@@ -2,10 +2,10 @@
 'use client';
 
 import * as React from 'react';
-import { collection, collectionGroup, Firestore } from 'firebase/firestore';
+import { collection, collectionGroup, Firestore, query } from 'firebase/firestore';
 import { Banknote, FileDigit, Landmark, Users, DollarSign } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import type { Employee, Salary, UserProfile } from '@/lib/types';
+import type { Employee, Salary, UserProfile, Expense } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
@@ -30,7 +30,7 @@ const formatCurrency = (amount: number | null | undefined) => {
     }).format(amount);
 };
 
-const FinanceDashboardContent = ({ firestore, employees, salaries, isLoading, userProfile }: { firestore: Firestore, employees: Employee[] | null, salaries: Salary[] | null, isLoading: boolean, userProfile: UserProfile }) => {
+const FinanceDashboardContent = ({ firestore, employees, salaries, expenses, isLoading, userProfile }: { firestore: Firestore, employees: Employee[] | null, salaries: Salary[] | null, expenses: Expense[] | null, isLoading: boolean, userProfile: UserProfile }) => {
   
     const {
       totalSalary,
@@ -38,7 +38,8 @@ const FinanceDashboardContent = ({ firestore, employees, salaries, isLoading, us
       totalDeductions,
       departmentExpenses,
       salaryVsBonusData,
-      budgetUtilization
+      budgetUtilization,
+      totalExpensesData
     } = React.useMemo(() => {
         if (!salaries || !employees) {
             return {
@@ -47,7 +48,8 @@ const FinanceDashboardContent = ({ firestore, employees, salaries, isLoading, us
               totalDeductions: 0,
               departmentExpenses: [],
               salaryVsBonusData: [],
-              budgetUtilization: 0
+              budgetUtilization: 0,
+              totalExpensesData: []
             };
         }
 
@@ -79,6 +81,19 @@ const FinanceDashboardContent = ({ firestore, employees, salaries, isLoading, us
             monthlyData[month].salary += salary.basePay || 0;
             monthlyData[month].bonus += salary.bonuses || 0;
         });
+        
+        let otherExpenses = 0;
+        if(expenses){
+            otherExpenses = expenses.reduce((acc, expense) => acc + expense.amount, 0);
+        }
+
+        const totalPayroll = totalSalary + totalBonuses;
+
+        const totalExpensesData = [
+            { name: "Total Payroll", value: totalPayroll },
+            { name: "Other Expenses", value: otherExpenses },
+        ];
+
 
         const departmentExpenses = Array.from(departmentExpensesMap.entries()).map(([name, value]) => ({ name, value }));
         
@@ -91,9 +106,9 @@ const FinanceDashboardContent = ({ firestore, employees, salaries, isLoading, us
         const totalBudget = 500000;
         const budgetUtilization = (totalSalary + totalBonuses) / totalBudget * 100;
   
-        return { totalSalary, totalBonuses, totalDeductions, departmentExpenses, salaryVsBonusData, budgetUtilization };
+        return { totalSalary, totalBonuses, totalDeductions, departmentExpenses, salaryVsBonusData, budgetUtilization, totalExpensesData };
 
-    }, [salaries, employees]);
+    }, [salaries, employees, expenses]);
 
     if(isLoading){
         return (
@@ -203,8 +218,8 @@ const FinanceDashboardContent = ({ firestore, employees, salaries, isLoading, us
                 </CardContent>
             </Card>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <Card className="md:col-span-2">
                     <CardHeader>
                         <CardTitle>Salary vs Bonus</CardTitle>
                         <CardDescription>Monthly salary and bonus expenses.</CardDescription>
@@ -213,15 +228,26 @@ const FinanceDashboardContent = ({ firestore, employees, salaries, isLoading, us
                         <SalaryLineChart data={salaryVsBonusData} />
                     </CardContent>
                 </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Department-wise Expense</CardTitle>
-                        <CardDescription>Breakdown of expenses by department.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <DepartmentPieChart data={departmentExpenses} />
-                    </CardContent>
-                </Card>
+                <div className="grid grid-cols-1 gap-6">
+                  <Card>
+                      <CardHeader>
+                          <CardTitle>Department-wise Payroll</CardTitle>
+                          <CardDescription>Breakdown of payroll by department.</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                          <DepartmentPieChart data={departmentExpenses} />
+                      </CardContent>
+                  </Card>
+                  <Card>
+                      <CardHeader>
+                          <CardTitle>Total Company Expenses</CardTitle>
+                          <CardDescription>Payroll vs Other Expenses.</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                          <DepartmentPieChart data={totalExpensesData} />
+                      </CardContent>
+                  </Card>
+                </div>
             </div>
 
              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -258,11 +284,17 @@ export default function FinancePage() {
       () => (firestore ? collectionGroup(firestore, 'salarySlips') : null),
       [firestore]
     );
+
+    const expensesRef = useMemoFirebase(
+      () => (firestore ? query(collection(firestore, 'expenses')) : null),
+      [firestore]
+    );
   
     const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesRef);
     const { data: salaries, isLoading: isLoadingSalaries } = useCollection<Salary>(salaryRef);
+    const { data: expenses, isLoading: isLoadingExpenses } = useCollection<Expense>(expensesRef);
 
-    const isLoading = isProfileLoading || isLoadingEmployees || isLoadingSalaries;
+    const isLoading = isProfileLoading || isLoadingEmployees || isLoadingSalaries || isLoadingExpenses;
     const canView = !isProfileLoading && userProfile && ['Admin', 'HR'].includes(userProfile.role);
     
     return (
@@ -280,7 +312,7 @@ export default function FinancePage() {
         {isLoading ? (
             <Skeleton className="h-[600px] w-full" />
         ) : canView && firestore && userProfile ? (
-          <FinanceDashboardContent firestore={firestore} employees={employees} salaries={salaries} isLoading={isLoading} userProfile={userProfile} />
+          <FinanceDashboardContent firestore={firestore} employees={employees} salaries={salaries} expenses={expenses} isLoading={isLoading} userProfile={userProfile} />
         ) : (
             <Card>
                 <CardHeader>
@@ -295,4 +327,3 @@ export default function FinancePage() {
     );
 }
 
-    
