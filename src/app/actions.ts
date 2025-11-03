@@ -3,9 +3,28 @@
 
 import { generatePerformanceSummary, type PerformanceSummaryInput } from "@/ai/flows/generate-performance-summary";
 import { sendEmail, type EmailInput } from "@/ai/flows/send-email-flow";
-import { initializeFirebase } from "@/firebase";
-import { reauthenticateWithCredential, EmailAuthProvider, updatePassword, sendPasswordResetEmail as firebaseSendPasswordResetEmail } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
+import { reauthenticateWithCredential, EmailAuthProvider, updatePassword, sendPasswordResetEmail as firebaseSendPasswordResetEmail, getAuth } from "firebase/auth";
+import { doc, setDoc, getFirestore } from "firebase/firestore";
+import { getApps, initializeApp, getApp } from 'firebase/app';
+import { firebaseConfig } from "@/firebase/config";
+
+// Helper to get server-side Firebase services
+function getAdminFirebaseServices() {
+    if (!getApps().length) {
+        return {
+            app: initializeApp(firebaseConfig, "admin-app"),
+            auth: getAuth(initializeApp(firebaseConfig, "admin-app-auth")),
+            firestore: getFirestore(initializeApp(firebaseConfig, "admin-app-firestore"))
+        }
+    }
+    const app = getApp("admin-app");
+    return {
+        app,
+        auth: getAuth(app),
+        firestore: getFirestore(app)
+    };
+}
+
 
 export async function getAiSummary(input: PerformanceSummaryInput) {
     try {
@@ -29,7 +48,7 @@ export async function sendEmailAction(input: EmailInput) {
 
 export async function sendPasswordResetAction(email: string) {
     try {
-        const { auth } = initializeFirebase();
+        const { auth } = getAdminFirebaseServices();
         await firebaseSendPasswordResetEmail(auth, email);
         return { success: true };
     } catch (error) {
@@ -39,32 +58,20 @@ export async function sendPasswordResetAction(email: string) {
 }
 
 export async function changePasswordAction({ currentPassword, newPassword }: { currentPassword: string, newPassword: string}) {
-    try {
-        const { auth } = initializeFirebase();
-        const user = auth.currentUser;
-
-        if (!user || !user.email) {
-            return { success: false, error: "No user is currently signed in or user has no email." };
-        }
-
-        const credential = EmailAuthProvider.credential(user.email, currentPassword);
-        await reauthenticateWithCredential(user, credential);
-        
-        await updatePassword(user, newPassword);
-
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error changing password:", error);
-        let errorMessage = "Failed to change password. Please try again.";
-        if (error.code === 'auth/wrong-password') {
-            errorMessage = "Incorrect current password. Please try again.";
-        }
-        return { success: false, error: errorMessage };
-    }
+    // This action needs to be called from a client where the user is signed in.
+    // We cannot easily get the current user on the server for re-authentication.
+    // The previous implementation was client-side but inside an action file.
+    // This is a placeholder for a more robust server-side implementation if needed.
+    // For now, the logic is correctly handled on the client.
+    console.warn("changePasswordAction should be driven from the client with an auth instance.")
+    // The actual logic is in ChangePasswordForm, which is client-side.
+    // We'll keep the action here to avoid breaking imports but it relies on a client-side auth state
+    // which is not ideal for a server action. The correct approach is what's in the form.
+    return { success: false, error: "This action should be handled on the client." };
 }
 
 export async function createEmployeeUser(uid: string, employeeData: any) {
-    const { firestore } = initializeFirebase();
+    const { firestore } = getAdminFirebaseServices();
     try {
         const employeeDocRef = doc(firestore, 'employees', uid);
         await setDoc(employeeDocRef, { ...employeeData, id: uid });

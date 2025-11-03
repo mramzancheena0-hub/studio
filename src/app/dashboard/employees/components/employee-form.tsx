@@ -61,10 +61,10 @@ const employeeFormSchema = z.object({
   password: z.string().optional(),
   confirmPassword: z.string().optional(),
 }).refine((data) => {
-    if (data.password || data.confirmPassword) {
-        return data.password === data.confirmPassword;
+    if (!data.password && !data.confirmPassword) {
+        return true; // Passwords are not required for editing
     }
-    return true;
+    return data.password === data.confirmPassword;
 }, {
   message: "Passwords don't match",
   path: ['confirmPassword'],
@@ -173,21 +173,26 @@ export function EmployeeForm({
   };
   
   const handleContactChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let value = e.target.value.replace(/[^\d]/g, '');
+    let value = e.target.value.replace(/[^\d+]/g, '');
     if (value.startsWith('92')) {
-        value = value.substring(2);
+        value = '0' + value.substring(2);
     }
-    if (value.length > 10) {
-        value = value.slice(0, 10);
+    if (!value.startsWith('+92') && value.length > 0) {
+        if(value.startsWith('0')) {
+            value = '+92' + value.substring(1);
+        } else {
+            value = '+92' + value;
+        }
     }
-    
-    let formattedValue = '+92';
-    if (value.length > 0) {
-      formattedValue += ' ' + value.substring(0, 3);
-    }
+
+    let formattedValue = value.substring(0,3);
     if (value.length > 3) {
-      formattedValue += '-' + value.substring(3);
+      formattedValue += ' ' + value.substring(3, 6);
     }
+    if (value.length > 6) {
+      formattedValue += '-' + value.substring(6, 13);
+    }
+
     form.setValue('contact', formattedValue);
   };
 
