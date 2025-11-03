@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -6,11 +5,9 @@ import {
   collection,
   doc,
   deleteDoc,
-  addDoc,
-  setDoc,
   Firestore,
 } from 'firebase/firestore';
-import { useCollection, useMemoFirebase } from '@/firebase';
+import { useCollection, useMemoFirebase, setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -54,11 +51,12 @@ import {
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { type Budget, type Employee, type Salary } from '@/lib/types';
-import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
+import { AlertCircle, Loader2, PlusCircle, Trash2, TriangleAlert } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { formatCurrency } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 const budgetFormSchema = z.object({
   departmentName: z.string().min(1, 'Department is required'),
@@ -115,11 +113,12 @@ function BudgetForm({
     try {
       if (budget) {
         const budgetRef = doc(firestore, 'budgets', budget.id);
-        await setDoc(budgetRef, values, { merge: true });
+        setDocumentNonBlocking(budgetRef, values, { merge: true });
         toast({ title: 'Budget Updated' });
       } else {
         const budgetRef = collection(firestore, 'budgets');
-        await addDoc(budgetRef, values);
+        const newDocRef = doc(budgetRef);
+        setDocumentNonBlocking(newDocRef, { ...values, id: newDocRef.id}, { merge: true });
         toast({ title: 'Budget Added' });
       }
       onOpenChange(false);
@@ -263,6 +262,7 @@ export default function BudgetPlanner({
 }: BudgetPlannerProps) {
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedBudget, setSelectedBudget] = React.useState<Budget | null>(null);
+  const [notifiedBudgets, setNotifiedBudgets] = React.useState<Set<string>>(new Set());
 
   const { toast } = useToast();
 
@@ -283,11 +283,11 @@ export default function BudgetPlanner({
 
     const usageMap = new Map<
       string,
-      { used: number; allocated: number }
+      { used: number; allocated: number; budgetId: string; departmentName: string; }
     >();
     budgets.forEach((budget) => {
       const key = `${budget.departmentName}-${budget.year}-${budget.month}`;
-      usageMap.set(key, { used: 0, allocated: budget.allocatedAmount });
+      usageMap.set(key, { used: 0, allocated: budget.allocatedAmount, budgetId: budget.id, departmentName: budget.departmentName });
     });
 
     salaries.forEach((salary) => {
@@ -308,6 +308,34 @@ export default function BudgetPlanner({
 
     return usageMap;
   }, [budgets, employees, salaries]);
+
+  React.useEffect(() => {
+    budgetUsage.forEach((usage, key) => {
+      const remaining = usage.allocated - usage.used;
+      const lowBalanceThreshold = usage.allocated * 0.15;
+      const notificationId = `${usage.budgetId}-${remaining < 0 ? 'exceeded' : remaining < lowBalanceThreshold ? 'low' : 'ok'}`;
+      
+      if (notifiedBudgets.has(notificationId)) {
+        return;
+      }
+
+      if (remaining < 0) {
+        toast({
+          variant: 'destructive',
+          title: `Budget Exceeded: ${usage.departmentName}`,
+          description: `The budget has been exceeded by ${formatCurrency(Math.abs(remaining), currency)}.`,
+        });
+         setNotifiedBudgets(prev => new Set(prev).add(notificationId));
+      } else if (remaining < lowBalanceThreshold) {
+         toast({
+           variant: 'warning',
+           title: `Low Balance: ${usage.departmentName}`,
+           description: `Only ${formatCurrency(remaining, currency)} remains in the budget.`,
+         });
+         setNotifiedBudgets(prev => new Set(prev).add(notificationId));
+      }
+    });
+  }, [budgetUsage, currency, toast, notifiedBudgets]);
   
   const handleAddBudget = () => {
     setSelectedBudget(null);
@@ -341,9 +369,11 @@ export default function BudgetPlanner({
               Define and monitor monthly departmental budgets.
             </CardDescription>
           </div>
-          <Button size="sm" onClick={handleAddBudget}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add Budget
+          <Button size="sm" onClick={handleAddBudget} className="gap-1">
+            <PlusCircle className="h-3.5 w-3.5" />
+            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                Add Budget
+            </span>
           </Button>
         </div>
       </CardHeader>
@@ -353,17 +383,18 @@ export default function BudgetPlanner({
             <TableRow>
               <TableHead>Department</TableHead>
               <TableHead>Period</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead>Allocated</TableHead>
               <TableHead>Used</TableHead>
               <TableHead>Remaining</TableHead>
-              <TableHead className="w-[200px]">Utilization</TableHead>
+              <TableHead className="w-[150px]">Utilization</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoadingBudgets ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center">
+                <TableCell colSpan={8} className="text-center">
                   <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
                 </TableCell>
               </TableRow>
@@ -373,15 +404,33 @@ export default function BudgetPlanner({
                  const usage = budgetUsage.get(key) || { used: 0, allocated: budget.allocatedAmount };
                  const remaining = usage.allocated - usage.used;
                  const utilization = usage.allocated > 0 ? (usage.used / usage.allocated) * 100 : 0;
+                 const isExceeded = remaining < 0;
+                 const isLow = !isExceeded && remaining < usage.allocated * 0.15;
+
 
                 return (
                   <TableRow key={budget.id} onClick={() => handleEditBudget(budget)} className="cursor-pointer">
                     <TableCell className="font-medium">{budget.departmentName}</TableCell>
                     <TableCell>{new Date(budget.year, budget.month - 1).toLocaleString('default', { month: 'long' })}, {budget.year}</TableCell>
+                     <TableCell>
+                        {isExceeded ? (
+                            <Badge variant="destructive" className="gap-1.5 pl-1.5">
+                                <AlertCircle className="h-3.5 w-3.5" />
+                                Exceeded
+                            </Badge>
+                        ) : isLow ? (
+                            <Badge variant="warning" className="gap-1.5 pl-1.5">
+                                <TriangleAlert className="h-3.5 w-3.5" />
+                                Low
+                            </Badge>
+                        ) : (
+                             <Badge variant="default" className="bg-green-600 hover:bg-green-700">On Track</Badge>
+                        )}
+                    </TableCell>
                     <TableCell>{formatCurrency(usage.allocated, currency)}</TableCell>
                     <TableCell>{formatCurrency(usage.used, currency)}</TableCell>
-                    <TableCell className={remaining < 0 ? 'text-destructive' : ''}>{formatCurrency(remaining, currency)}</TableCell>
-                    <TableCell><Progress value={utilization} className="h-2" /></TableCell>
+                    <TableCell className={isExceeded ? 'text-destructive font-bold' : ''}>{formatCurrency(remaining, currency)}</TableCell>
+                    <TableCell><Progress value={utilization} className={`h-2 ${isExceeded ? '[&>div]:bg-destructive' : ''}`} /></TableCell>
                     <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleDeleteBudget(budget.id)}}>
                             <Trash2 className="h-4 w-4 text-destructive" />
@@ -392,7 +441,7 @@ export default function BudgetPlanner({
               })
             ) : (
               <TableRow>
-                <TableCell colSpan={7} className="text-center">
+                <TableCell colSpan={8} className="text-center">
                   No budgets defined.
                 </TableCell>
               </TableRow>
