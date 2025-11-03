@@ -60,8 +60,8 @@ export type Salary = {
   id: string;
   employeeId: string;
   date: string;
-  basePay: number;
-  bonuses: number;
-  deductions: number;
+  basePay?: number;
+  bonuses?: number;
+  deductions?: number;
 };
     
