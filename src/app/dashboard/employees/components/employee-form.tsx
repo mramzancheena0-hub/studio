@@ -155,10 +155,26 @@ export function EmployeeForm({
   };
   
   const handleContactChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    const numericValue = value.replace(/[^\d+]/g, '');
-    form.setValue('contact', numericValue);
-  }
+    let value = e.target.value.replace(/[^\d]/g, '');
+    if (value.length > 12) value = value.slice(0, 12);
+    
+    let formattedValue = '';
+    if (value.length > 2) {
+      formattedValue += `+${value.substring(0, 2)}`;
+      if (value.length > 5) {
+        formattedValue += ` ${value.substring(2, 5)}`;
+        if (value.length > 5) {
+            formattedValue += `-${value.substring(5)}`;
+        }
+      } else {
+        formattedValue += ` ${value.substring(2)}`;
+      }
+    } else {
+      formattedValue = `+${value}`;
+    }
+    
+    form.setValue('contact', formattedValue);
+  };
 
   const onSubmit = async (values: EmployeeFormValues) => {
     if (!firestore) return;
@@ -335,7 +351,7 @@ export function EmployeeForm({
                     <FormItem>
                     <FormLabel>Contact Number</FormLabel>
                     <FormControl>
-                        <Input placeholder="+923001234567" {...field} onChange={handleContactChange} />
+                        <Input placeholder="+92 300-1234567" {...field} onChange={handleContactChange} maxLength={15} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
