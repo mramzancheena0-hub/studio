@@ -16,18 +16,19 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 
-const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884d8"];
+const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884d8", "#A43485", "#34A48A"];
 
 interface DepartmentPieChartProps {
   data: { name: string; value: number }[];
 }
 
 export default function DepartmentPieChart({ data }: DepartmentPieChartProps) {
+  const chartData = data.length > 0 ? data : [{ name: "No data", value: 1 }];
   return (
     <div className="w-full">
       <ChartContainer
         config={{}}
-        className="mx-auto aspect-square h-[350px]"
+        className="mx-auto aspect-square h-[300px]"
       >
         <PieChart>
           <Tooltip
@@ -35,18 +36,19 @@ export default function DepartmentPieChart({ data }: DepartmentPieChartProps) {
             content={<ChartTooltipContent hideLabel />}
           />
           <Pie
-            data={data}
+            data={chartData}
             dataKey="value"
             nameKey="name"
             cx="50%"
             cy="50%"
-            outerRadius={120}
-            innerRadius={80}
+            outerRadius={100}
+            innerRadius={70}
             fill="#8884d8"
             paddingAngle={5}
+            strokeWidth={1}
           >
-            {data.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+            {chartData.map((entry, index) => (
+              <Cell key={`cell-${index}`} fill={entry.name === "No data" ? "#E0E0E0" : COLORS[index % COLORS.length]} />
             ))}
           </Pie>
         </PieChart>
