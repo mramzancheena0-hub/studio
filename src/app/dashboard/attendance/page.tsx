@@ -8,7 +8,7 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, Timestamp, doc, addDoc, collectionGroup } from 'firebase/firestore';
+import { collection, query, where, Timestamp, doc, addDoc, collectionGroup, Query } from 'firebase/firestore';
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import type { Attendance } from '@/lib/types';
 import { format } from 'date-fns';
@@ -24,7 +24,7 @@ export default function AttendancePage() {
     const todayStr = format(new Date(), 'yyyy-MM-dd');
 
     const userAttendanceCollectionRef = useMemoFirebase(() => 
-        user ? collection(firestore, 'users', user.uid, 'attendanceRecords') : null
+        user && firestore ? collection(firestore, 'users', user.uid, 'attendanceRecords') : null
     , [user, firestore]);
 
     const todayAttendanceQuery = useMemoFirebase(() => 
@@ -33,9 +33,11 @@ export default function AttendancePage() {
 
     const { data: todayAttendance, isLoading } = useCollection<Attendance>(todayAttendanceQuery);
 
-    const teamAttendanceQuery = useMemoFirebase(() => 
-        firestore ? query(collectionGroup(firestore, 'attendanceRecords'), where("date", "==", todayStr)) : null
-    , [firestore, todayStr]);
+    const teamAttendanceQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collectionGroup(firestore, 'attendanceRecords'), where("date", "==", todayStr));
+    }, [firestore, todayStr]);
+
 
     const { data: teamAttendanceRecords, isLoading: teamIsLoading } = useCollection<Attendance>(teamAttendanceQuery);
 
@@ -79,7 +81,7 @@ export default function AttendancePage() {
     }
 
     const handleCheckOut = () => {
-        if (!user || !todaysRecord) return;
+        if (!user || !todaysRecord || !firestore) return;
         
         const docRef = doc(firestore, 'users', user.uid, 'attendanceRecords', todaysRecord.id);
 
