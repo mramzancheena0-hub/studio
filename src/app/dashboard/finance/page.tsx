@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -14,6 +13,7 @@ import SalaryLineChart from './components/salary-line-chart';
 import BudgetPlanner from './components/budget-planner';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { doc } from 'firebase/firestore';
+import FinanceCalculator from './components/finance-calculator';
 
 const formatCurrency = (amount: number | null | undefined) => {
     if (amount === null || amount === undefined) {
@@ -28,20 +28,7 @@ const formatCurrency = (amount: number | null | undefined) => {
     }).format(amount);
 };
 
-const FinanceDashboardContent = ({ firestore }: { firestore: Firestore }) => {
-    const employeesRef = useMemoFirebase(
-      () => collection(firestore, 'employees'),
-      [firestore]
-    );
-    const salaryRef = useMemoFirebase(
-      () => collectionGroup(firestore, 'salarySlips'),
-      [firestore]
-    );
-  
-    const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesRef);
-    const { data: salaries, isLoading: isLoadingSalaries } = useCollection<Salary>(salaryRef);
-  
-    const isLoading = isLoadingEmployees || isLoadingSalaries;
+const FinanceDashboardContent = ({ firestore, employees, salaries, isLoading }: { firestore: Firestore, employees: Employee[] | null, salaries: Salary[] | null, isLoading: boolean }) => {
   
     const {
       totalSalary,
@@ -235,7 +222,14 @@ const FinanceDashboardContent = ({ firestore }: { firestore: Firestore }) => {
                 </Card>
             </div>
 
-             <BudgetPlanner firestore={firestore} employees={employees} salaries={salaries} />
+             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2">
+                    <BudgetPlanner firestore={firestore} employees={employees} salaries={salaries} />
+                </div>
+                <div>
+                    <FinanceCalculator firestore={firestore} employees={employees} salaries={salaries} />
+                </div>
+            </div>
         </div>
     )
 }
@@ -251,6 +245,19 @@ export default function FinancePage() {
     );
     const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
+    const employeesRef = useMemoFirebase(
+      () => (firestore ? collection(firestore, 'employees') : null),
+      [firestore]
+    );
+    const salaryRef = useMemoFirebase(
+      () => (firestore ? collectionGroup(firestore, 'salarySlips') : null),
+      [firestore]
+    );
+  
+    const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesRef);
+    const { data: salaries, isLoading: isLoadingSalaries } = useCollection<Salary>(salaryRef);
+
+    const isLoading = isProfileLoading || isLoadingEmployees || isLoadingSalaries;
     const canView = !isProfileLoading && userProfile && ['Admin', 'HR'].includes(userProfile.role);
     
     return (
@@ -265,10 +272,10 @@ export default function FinancePage() {
             </div>
         </div>
         
-        {isProfileLoading ? (
+        {isLoading ? (
             <Skeleton className="h-[600px] w-full" />
         ) : canView && firestore ? (
-          <FinanceDashboardContent firestore={firestore} />
+          <FinanceDashboardContent firestore={firestore} employees={employees} salaries={salaries} isLoading={isLoading} />
         ) : (
             <Card>
                 <CardHeader>
