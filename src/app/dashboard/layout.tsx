@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -18,7 +17,8 @@ import {
   LogOut,
   User as UserIcon,
   Banknote,
-  Image as ImageIcon,
+  ImageIcon,
+  UploadCloud,
 } from 'lucide-react';
 import Image from 'next/image';
 import {
@@ -54,7 +54,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useUser, useFirestore, useAuth, setDocumentNonBlocking } from '@/firebase';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { signOut } from 'firebase/auth';
@@ -86,6 +86,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const firestore = useFirestore();
   const auth = useAuth();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
 
   const userProfileRef = useMemoFirebase(
     () => (user ? doc(firestore, 'users', user.uid) : null),
@@ -104,26 +106,57 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     router.push('/login');
   };
 
-  const handleChangePicture = () => {
-    if (!user || !userProfile || !firestore) return;
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
 
-    const currentAvatarIndex = placeholderImages.findIndex(p => p.imageUrl === userProfile.avatar);
-    let newAvatarIndex = Math.floor(Math.random() * placeholderImages.length);
-
-    // Ensure we get a different picture
-    while (newAvatarIndex === currentAvatarIndex) {
-      newAvatarIndex = Math.floor(Math.random() * placeholderImages.length);
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user || !firestore) {
+      return;
     }
-    
-    const newAvatarUrl = placeholderImages[newAvatarIndex].imageUrl;
-
-    const profileRef = doc(firestore, 'users', user.uid);
-    setDocumentNonBlocking(profileRef, { avatar: newAvatarUrl }, { merge: true });
 
     toast({
-      title: 'Profile Picture Updated',
-      description: 'Your new avatar has been set.',
+        title: "Uploading...",
+        description: "Your new profile picture is being uploaded.",
     });
+
+    // In a real application, you would upload the file to Firebase Storage here.
+    //
+    // 1. Import `getStorage`, `ref`, `uploadBytes`, `getDownloadURL` from 'firebase/storage'
+    // const storage = getStorage();
+    // const storageRef = ref(storage, `avatars/${user.uid}/${file.name}`);
+    //
+    // 2. Upload the file
+    // try {
+    //   const snapshot = await uploadBytes(storageRef, file);
+    //   const downloadURL = await getDownloadURL(snapshot.ref);
+    //
+    //   3. Update Firestore with the new URL
+    //   const profileRef = doc(firestore, 'users', user.uid);
+    //   await setDoc(profileRef, { avatar: downloadURL }, { merge: true });
+    //
+    //   toast({
+    //     title: 'Profile Picture Updated',
+    //     description: 'Your new avatar has been set.',
+    //   });
+    // } catch (error) {
+    //   console.error("Error uploading file:", error);
+    //   toast({
+    //     variant: "destructive",
+    //     title: 'Upload Failed',
+    //     description: 'Could not upload your new picture. Please try again.',
+    //   });
+    // }
+    
+    // For now, we will just simulate success with a placeholder
+    const randomAvatar = placeholderImages[Math.floor(Math.random() * placeholderImages.length)].imageUrl;
+    const profileRef = doc(firestore, 'users', user.uid);
+    setDocumentNonBlocking(profileRef, { avatar: randomAvatar }, { merge: true });
+     toast({
+        title: 'Profile Picture Updated',
+        description: 'Your new avatar has been set (using a placeholder for now).',
+      });
   };
 
   const navItems = useMemo(() => {
@@ -142,7 +175,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   if (isUserLoading || isProfileLoading) {
     return (
         <div className="flex h-screen w-full">
-            <div className="w-64 border-r p-4 space-y-4">
+            <div className="hidden md:flex md:w-64 md:border-r md:p-4 md:flex-col md:gap-4">
                 <div className="flex items-center gap-2">
                     <Briefcase className="w-8 h-8 text-primary" />
                     <h1 className="text-xl font-semibold">Fine Web Dev</h1>
@@ -217,9 +250,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               >
                 <DropdownMenuLabel>My Account</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleChangePicture}>
-                  <ImageIcon className="mr-2 h-4 w-4" />
-                  Change Picture
+                <DropdownMenuItem onClick={handleUploadClick}>
+                  <UploadCloud className="mr-2 h-4 w-4" />
+                  Upload Picture
                 </DropdownMenuItem>
                 <DropdownMenuItem>Settings</DropdownMenuItem>
                 <DropdownMenuItem>Support</DropdownMenuItem>
@@ -254,7 +287,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             <span className="sr-only">Toggle notifications</span>
           </Button>
         </header>
-        <main className="flex-1 p-4 sm:p-6 bg-muted/40">{children}</main>
+        <main className="flex-1 overflow-auto p-4 sm:p-6 bg-muted/40">{children}</main>
+        <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileSelect}
+            className="hidden"
+            accept="image/png, image/jpeg, image/gif"
+        />
       </SidebarInset>
     </SidebarProvider>
   );
