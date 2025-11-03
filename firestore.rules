@@ -74,6 +74,10 @@ service cloud.firestore {
       allow get, list: if isOwner(userId) || isOneOfRoles(['Admin', 'HR']);
       allow create, update, delete: if isOneOfRoles(['Admin', 'HR']);
     }
+    
+    match /{path=**}/salarySlips/{salarySlipId} {
+       allow list: if isOneOfRoles(['Admin', 'HR']);
+    }
 
     match /content/{contentId} {
       allow get, list: if isSignedIn();
