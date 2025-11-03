@@ -112,51 +112,35 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !user || !firestore) {
+    if (!file || !user || !firestore || !userProfile) {
       return;
     }
-
-    toast({
-        title: "Uploading...",
-        description: "Your new profile picture is being uploaded.",
-    });
-
-    // In a real application, you would upload the file to Firebase Storage here.
-    //
-    // 1. Import `getStorage`, `ref`, `uploadBytes`, `getDownloadURL` from 'firebase/storage'
-    // const storage = getStorage();
-    // const storageRef = ref(storage, `avatars/${user.uid}/${file.name}`);
-    //
-    // 2. Upload the file
-    // try {
-    //   const snapshot = await uploadBytes(storageRef, file);
-    //   const downloadURL = await getDownloadURL(snapshot.ref);
-    //
-    //   3. Update Firestore with the new URL
-    //   const profileRef = doc(firestore, 'users', user.uid);
-    //   await setDoc(profileRef, { avatar: downloadURL }, { merge: true });
-    //
-    //   toast({
-    //     title: 'Profile Picture Updated',
-    //     description: 'Your new avatar has been set.',
-    //   });
-    // } catch (error) {
-    //   console.error("Error uploading file:", error);
-    //   toast({
-    //     variant: "destructive",
-    //     title: 'Upload Failed',
-    //     description: 'Could not upload your new picture. Please try again.',
-    //   });
-    // }
     
-    // For now, we will just simulate success with a placeholder
-    const randomAvatar = placeholderImages[Math.floor(Math.random() * placeholderImages.length)].imageUrl;
-    const profileRef = doc(firestore, 'users', user.uid);
-    setDocumentNonBlocking(profileRef, { avatar: randomAvatar }, { merge: true });
-     toast({
-        title: 'Profile Picture Updated',
-        description: 'Your new avatar has been set (using a placeholder for now).',
-      });
+    // Admins and HR can change pictures directly.
+    if (['Admin', 'HR'].includes(userProfile.role)) {
+        toast({
+            title: "Uploading...",
+            description: "Your new profile picture is being uploaded.",
+        });
+
+        // In a real application, you would upload the file to Firebase Storage here.
+        // For now, we will just simulate success with a placeholder.
+        const randomAvatar = placeholderImages[Math.floor(Math.random() * placeholderImages.length)].imageUrl;
+        const profileRef = doc(firestore, 'users', user.uid);
+        setDocumentNonBlocking(profileRef, { avatar: randomAvatar }, { merge: true });
+        
+        toast({
+            title: 'Profile Picture Updated',
+            description: 'Your new avatar has been set (using a placeholder for now).',
+        });
+    } else {
+        // Employees submit a request.
+        toast({
+            title: 'Request Submitted',
+            description: 'Your new profile picture has been submitted for approval by HR.',
+        });
+        // In a real app, you'd create a document in a 'changeRequests' collection.
+    }
   };
 
   const navItems = useMemo(() => {
@@ -255,7 +239,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleUploadClick}>
                   <UploadCloud className="mr-2 h-4 w-4" />
-                  Upload Picture
+                  <span>
+                    {['Admin', 'HR'].includes(userProfile.role) ? 'Upload Picture' : 'Request Picture Change'}
+                  </span>
                 </DropdownMenuItem>
                 <DropdownMenuItem>Settings</DropdownMenuItem>
                 <DropdownMenuItem>Support</DropdownMenuItem>
