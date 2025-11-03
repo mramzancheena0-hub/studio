@@ -64,15 +64,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(amount);
-};
 
 const incomeFormSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -189,7 +183,7 @@ function IncomeForm({
                     name="amount"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Amount ($)</FormLabel>
+                        <FormLabel>Amount</FormLabel>
                         <FormControl>
                             <Input type="number" placeholder="25000.00" {...field} />
                         </FormControl>
@@ -282,7 +276,7 @@ function IncomeForm({
 }
 
 
-export default function IncomeManager({ firestore, user }: { firestore: Firestore, user: UserProfile }) {
+export default function IncomeManager({ firestore, user, currency }: { firestore: Firestore, user: UserProfile, currency: 'USD' | 'PKR' }) {
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedIncome, setSelectedIncome] = React.useState<Income | null>(null);
   const { toast } = useToast();
@@ -358,7 +352,7 @@ export default function IncomeManager({ firestore, user }: { firestore: Firestor
                   <TableCell>{income.category}</TableCell>
                   <TableCell>{format(new Date(income.date), 'PPP')}</TableCell>
                   <TableCell>{income.addedByName}</TableCell>
-                  <TableCell className="text-right font-medium">{formatCurrency(income.amount)}</TableCell>
+                  <TableCell className="text-right font-medium">{formatCurrency(income.amount, currency)}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>

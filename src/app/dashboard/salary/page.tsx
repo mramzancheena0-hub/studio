@@ -42,19 +42,7 @@ import type { Employee, Salary } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { sendEmailAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
-
-const formatCurrency = (amount: number | null | undefined) => {
-    if (amount === null || amount === undefined) {
-      return new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
-      }).format(0);
-    }
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount);
-};
+import { formatCurrency } from '@/lib/utils';
 
 function SalaryTable({ firestore }: { firestore: Firestore }) {
   const { toast } = useToast();

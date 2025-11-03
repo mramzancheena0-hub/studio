@@ -58,13 +58,7 @@ import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(amount);
-};
+import { formatCurrency } from '@/lib/utils';
 
 const budgetFormSchema = z.object({
   departmentName: z.string().min(1, 'Department is required'),
@@ -180,7 +174,7 @@ function BudgetForm({
               name="allocatedAmount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Allocated Amount ($)</FormLabel>
+                  <FormLabel>Allocated Amount</FormLabel>
                   <FormControl>
                     <Input type="number" placeholder="50000" {...field} />
                   </FormControl>
@@ -258,12 +252,14 @@ interface BudgetPlannerProps {
   firestore: Firestore;
   employees: Employee[] | null;
   salaries: Salary[] | null;
+  currency: 'USD' | 'PKR';
 }
 
 export default function BudgetPlanner({
   firestore,
   employees,
   salaries,
+  currency
 }: BudgetPlannerProps) {
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedBudget, setSelectedBudget] = React.useState<Budget | null>(null);
@@ -376,15 +372,15 @@ export default function BudgetPlanner({
                  const key = `${budget.departmentName}-${budget.year}-${budget.month}`;
                  const usage = budgetUsage.get(key) || { used: 0, allocated: budget.allocatedAmount };
                  const remaining = usage.allocated - usage.used;
-                 const utilization = (usage.used / usage.allocated) * 100;
+                 const utilization = usage.allocated > 0 ? (usage.used / usage.allocated) * 100 : 0;
 
                 return (
                   <TableRow key={budget.id} onClick={() => handleEditBudget(budget)} className="cursor-pointer">
                     <TableCell className="font-medium">{budget.departmentName}</TableCell>
                     <TableCell>{new Date(budget.year, budget.month - 1).toLocaleString('default', { month: 'long' })}, {budget.year}</TableCell>
-                    <TableCell>{formatCurrency(usage.allocated)}</TableCell>
-                    <TableCell>{formatCurrency(usage.used)}</TableCell>
-                    <TableCell className={remaining < 0 ? 'text-destructive' : ''}>{formatCurrency(remaining)}</TableCell>
+                    <TableCell>{formatCurrency(usage.allocated, currency)}</TableCell>
+                    <TableCell>{formatCurrency(usage.used, currency)}</TableCell>
+                    <TableCell className={remaining < 0 ? 'text-destructive' : ''}>{formatCurrency(remaining, currency)}</TableCell>
                     <TableCell><Progress value={utilization} className="h-2" /></TableCell>
                     <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleDeleteBudget(budget.id)}}>

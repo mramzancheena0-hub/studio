@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -31,24 +32,20 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, Save } from 'lucide-react';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { addDoc } from 'firebase/firestore';
+import { formatCurrency } from '@/lib/utils';
 
 interface FinanceCalculatorProps {
   firestore: Firestore;
   employees: Employee[] | null;
   salaries: Salary[] | null;
+  currency: 'USD' | 'PKR';
 }
-
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(amount);
-};
 
 export default function FinanceCalculator({
   firestore,
   employees,
   salaries,
+  currency,
 }: FinanceCalculatorProps) {
   const { toast } = useToast();
   const [selectedEmployeeId, setSelectedEmployeeId] = React.useState<
@@ -158,7 +155,7 @@ export default function FinanceCalculator({
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="base-salary">Base Salary ($)</Label>
+            <Label htmlFor="base-salary">Base Salary</Label>
             <Input
               id="base-salary"
               type="number"
@@ -185,7 +182,7 @@ export default function FinanceCalculator({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="other-deductions">Deductions ($)</Label>
+            <Label htmlFor="other-deductions">Deductions</Label>
             <Input
               id="other-deductions"
               type="number"
@@ -200,15 +197,15 @@ export default function FinanceCalculator({
         <div className="space-y-3 pt-4 border-t border-dashed">
             <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground">Bonus Amount:</span>
-                <span className="font-medium">{formatCurrency(bonusAmount)}</span>
+                <span className="font-medium">{formatCurrency(bonusAmount, currency)}</span>
             </div>
              <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground">Tax Deduction:</span>
-                <span className="font-medium">{formatCurrency(taxAmount)}</span>
+                <span className="font-medium">{formatCurrency(taxAmount, currency)}</span>
             </div>
             <div className="flex justify-between items-center text-lg font-semibold">
                 <span>Final Net Salary:</span>
-                <span>{formatCurrency(netSalary)}</span>
+                <span>{formatCurrency(netSalary, currency)}</span>
             </div>
         </div>
 

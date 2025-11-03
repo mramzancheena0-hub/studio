@@ -65,15 +65,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(amount);
-};
 
 const expenseFormSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -189,7 +182,7 @@ function ExpenseForm({
                     name="amount"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Amount ($)</FormLabel>
+                        <FormLabel>Amount</FormLabel>
                         <FormControl>
                             <Input type="number" placeholder="150.00" {...field} />
                         </FormControl>
@@ -285,7 +278,7 @@ function ExpenseForm({
 }
 
 
-export default function ExpenseManager({ firestore, user }: { firestore: Firestore, user: UserProfile }) {
+export default function ExpenseManager({ firestore, user, currency }: { firestore: Firestore, user: UserProfile, currency: 'USD' | 'PKR' }) {
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [selectedExpense, setSelectedExpense] = React.useState<Expense | null>(null);
   const { toast } = useToast();
@@ -361,7 +354,7 @@ export default function ExpenseManager({ firestore, user }: { firestore: Firesto
                   <TableCell>{expense.category}</TableCell>
                   <TableCell>{format(new Date(expense.date), 'PPP')}</TableCell>
                   <TableCell>{expense.addedByName}</TableCell>
-                  <TableCell className="text-right font-medium">{formatCurrency(expense.amount)}</TableCell>
+                  <TableCell className="text-right font-medium">{formatCurrency(expense.amount, currency)}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -399,7 +392,3 @@ export default function ExpenseManager({ firestore, user }: { firestore: Firesto
     </Card>
   );
 }
-
-    
-
-    
