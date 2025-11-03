@@ -55,7 +55,7 @@ service cloud.firestore {
 
     match /budgets/{budgetId} {
       allow read: if isOneOfRoles(['Admin', 'HR']);
-      allow write: if isAdmin();
+      allow write: if isRole('Admin');
     }
 
     match /expenses/{expenseId} {
@@ -84,8 +84,8 @@ service cloud.firestore {
     }
 
     match /users/{userId}/salarySlips/{salarySlipId} {
-      allow get, list: if isOwner(userId) || isOneOfRoles(['Admin', 'HR']);
-      allow create, update, delete: if isOneOfRoles(['Admin', 'HR']);
+      allow read: if isOwner(userId) || isOneOfRoles(['Admin', 'HR']);
+      allow write: if isOneOfRoles(['Admin', 'HR']);
     }
     
     match /{path=**}/salarySlips/{salarySlipId} {
