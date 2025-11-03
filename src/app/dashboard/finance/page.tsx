@@ -3,12 +3,11 @@
 
 import * as React from 'react';
 import { collection, collectionGroup, Firestore, query } from 'firebase/firestore';
-import { Banknote, FileDigit, Landmark, Users, DollarSign, TrendingUp, Settings, Mail, FileText } from 'lucide-react';
+import { Banknote, FileDigit, Landmark, Users, DollarSign, TrendingUp, Settings, Mail, FileText, TrendingDown } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import type { Employee, Salary, UserProfile, Expense, Income } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import DepartmentPieChart from './components/department-pie-chart';
@@ -24,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { sendEmailAction } from '@/app/actions';
 import { Loader2 } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const ReportCard = ({ userProfile, currency, ...data }: { userProfile: UserProfile, currency: 'USD' | 'PKR', totalIncome: number, totalExpenses: number, netProfit: number, totalSalary: number, totalBonuses: number, totalDeductions: number }) => {
     const { toast } = useToast();
@@ -125,7 +125,6 @@ const FinanceDashboardContent = ({
       totalDeductions,
       departmentExpenses,
       salaryVsBonusData,
-      budgetUtilization,
       totalExpenses,
       totalIncome,
       netProfit,
@@ -137,7 +136,6 @@ const FinanceDashboardContent = ({
               totalDeductions: 0,
               departmentExpenses: [],
               salaryVsBonusData: [],
-              budgetUtilization: 0,
               totalExpenses: 0,
               totalIncome: 0,
               netProfit: 0,
@@ -174,11 +172,11 @@ const FinanceDashboardContent = ({
         });
         
         const otherExpensesValue = expenses.reduce((acc, expense) => acc + expense.amount, 0);
-        const totalIncome = incomes.reduce((acc, income) => acc + income.amount, 0);
+        const totalIncomeValue = incomes.reduce((acc, income) => acc + income.amount, 0);
 
         const totalPayroll = totalSalary + totalBonuses;
-        const totalExpenses = totalPayroll + otherExpensesValue;
-        const netProfit = totalIncome - totalExpenses;
+        const totalExpensesValue = totalPayroll + otherExpensesValue;
+        const netProfitValue = totalIncomeValue - totalExpensesValue;
 
         const departmentExpenses = Array.from(departmentExpensesMap.entries()).map(([name, value]) => ({ name, value }));
         
@@ -187,11 +185,8 @@ const FinanceDashboardContent = ({
             salary: values.salary,
             bonus: values.bonus,
         }));
-        
-        const totalBudget = 500000;
-        const budgetUtilization = totalBudget > 0 ? (totalSalary + totalBonuses) / totalBudget * 100 : 0;
   
-        return { totalSalary, totalBonuses, totalDeductions, departmentExpenses, salaryVsBonusData, budgetUtilization, totalExpenses, totalIncome, netProfit };
+        return { totalSalary, totalBonuses, totalDeductions, departmentExpenses, salaryVsBonusData, totalExpenses: totalExpensesValue, totalIncome: totalIncomeValue, netProfit: netProfitValue };
 
     }, [salaries, employees, expenses, incomes]);
 
@@ -212,138 +207,119 @@ const FinanceDashboardContent = ({
                         </Card>
                     ))}
                 </div>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                    <Card className="col-span-4">
-                        <CardHeader>
-                            <Skeleton className="h-6 w-48" />
-                            <Skeleton className="h-4 w-64 mt-1" />
-                        </CardHeader>
-                        <CardContent className="pl-2">
-                            <Skeleton className="h-[350px] w-full" />
-                        </CardContent>
-                    </Card>
-                    <Card className="col-span-4 lg:col-span-3">
-                        <CardHeader>
-                            <Skeleton className="h-6 w-48" />
-                            <Skeleton className="h-4 w-64 mt-1" />
-                        </CardHeader>
-                        <CardContent>
-                            <Skeleton className="h-[350px] w-full rounded-full" />
-                        </CardContent>
-                    </Card>
+                <div className="pt-4">
+                     <Skeleton className="h-[400px] w-full" />
                 </div>
             </div>
         )
     }
 
     return (
-        <div className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    Total Income
-                  </CardTitle>
-                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{formatCurrency(totalIncome, currency)}</div>
-                  <p className="text-xs text-muted-foreground">
-                    Total revenue recorded
-                  </p>
-                </CardContent>
-              </Card>
-               <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    Total Expenses
-                  </CardTitle>
-                  <DollarSign className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{formatCurrency(totalExpenses, currency)}</div>
-                  <p className="text-xs text-muted-foreground">
-                    Includes payroll and other expenses
-                  </p>
-                </CardContent>
-              </Card>
-               <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    Net Profit
-                  </CardTitle>
-                  <Landmark className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className={`text-2xl font-bold ${netProfit < 0 ? 'text-destructive' : 'text-green-600'}`}>{formatCurrency(netProfit, currency)}</div>
-                  <p className="text-xs text-muted-foreground">
-                    Total income minus total expenses
-                  </p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Payroll</CardTitle>
-                  <FileDigit className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{formatCurrency(totalSalary + totalBonuses, currency)}</div>
-                  <p className="text-xs text-muted-foreground">
-                    Total salary, bonuses, and deductions
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Budget Utilization</CardTitle>
-                    <CardDescription>
-                        {formatCurrency(totalSalary + totalBonuses, currency)} / {formatCurrency(500000, currency)}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                     <Progress value={budgetUtilization} className="w-full" />
-                </CardContent>
-            </Card>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card className="md:col-span-2">
-                    <CardHeader>
-                        <CardTitle>Salary vs Bonus</CardTitle>
-                        <CardDescription>Monthly salary and bonus expenses.</CardDescription>
+        <Tabs defaultValue="overview" className="space-y-4">
+            <TabsList>
+                <TabsTrigger value="overview">Overview</TabsTrigger>
+                <TabsTrigger value="payroll">Payroll Management</TabsTrigger>
+                <TabsTrigger value="transactions">Transactions</TabsTrigger>
+            </TabsList>
+            <TabsContent value="overview" className="space-y-6">
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                        Total Income
+                    </CardTitle>
+                    <TrendingUp className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <SalaryLineChart data={salaryVsBonusData} />
+                    <div className="text-2xl font-bold">{formatCurrency(totalIncome, currency)}</div>
+                    <p className="text-xs text-muted-foreground">
+                        Total revenue recorded
+                    </p>
                     </CardContent>
                 </Card>
-                <div className="grid grid-cols-1 gap-6">
-                  <Card>
-                      <CardHeader>
-                          <CardTitle>Department-wise Payroll</CardTitle>
-                          <CardDescription>Breakdown of payroll by department.</CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                          <DepartmentPieChart data={departmentExpenses} />
-                      </CardContent>
-                  </Card>
-                  <ReportCard userProfile={userProfile} currency={currency} totalIncome={totalIncome} totalExpenses={totalExpenses} netProfit={netProfit} totalSalary={totalSalary} totalBonuses={totalBonuses} totalDeductions={totalDeductions} />
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                        Total Expenses
+                    </CardTitle>
+                    <TrendingDown className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                    <div className="text-2xl font-bold">{formatCurrency(totalExpenses, currency)}</div>
+                    <p className="text-xs text-muted-foreground">
+                        Includes payroll and other expenses
+                    </p>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                        Net Profit
+                    </CardTitle>
+                    <Landmark className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                    <div className={`text-2xl font-bold ${netProfit < 0 ? 'text-destructive' : 'text-green-600'}`}>{formatCurrency(netProfit, currency)}</div>
+                    <p className="text-xs text-muted-foreground">
+                        Total income minus total expenses
+                    </p>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Total Payroll</CardTitle>
+                    <FileDigit className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                    <div className="text-2xl font-bold">{formatCurrency(totalSalary + totalBonuses, currency)}</div>
+                    <p className="text-xs text-muted-foreground">
+                        Total salary, bonuses, and deductions
+                    </p>
+                    </CardContent>
+                </Card>
                 </div>
-            </div>
 
-             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2">
-                    <BudgetPlanner firestore={firestore} employees={employees} salaries={salaries} currency={currency} />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <Card className="md:col-span-2">
+                        <CardHeader>
+                            <CardTitle>Salary vs Bonus</CardTitle>
+                            <CardDescription>Monthly salary and bonus expenses.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <SalaryLineChart data={salaryVsBonusData} />
+                        </CardContent>
+                    </Card>
+                    <div className="grid grid-cols-1 gap-6">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Department-wise Payroll</CardTitle>
+                            <CardDescription>Breakdown of payroll by department.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <DepartmentPieChart data={departmentExpenses} />
+                        </CardContent>
+                    </Card>
+                    <ReportCard userProfile={userProfile} currency={currency} totalIncome={totalIncome} totalExpenses={totalExpenses} netProfit={netProfit} totalSalary={totalSalary} totalBonuses={totalBonuses} totalDeductions={totalDeductions} />
+                    </div>
                 </div>
-                <div>
-                    <FinanceCalculator firestore={firestore} employees={employees} salaries={salaries} currency={currency} />
+            </TabsContent>
+            <TabsContent value="payroll" className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="lg:col-span-2">
+                        <BudgetPlanner firestore={firestore} employees={employees} salaries={salaries} currency={currency} />
+                    </div>
+                    <div>
+                        <FinanceCalculator firestore={firestore} employees={employees} salaries={salaries} currency={currency} />
+                    </div>
                 </div>
-            </div>
-             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6">
-              <IncomeManager firestore={firestore} user={userProfile} currency={currency} />
-              <ExpenseManager firestore={firestore} user={userProfile} currency={currency} />
-            </div>
-        </div>
+            </TabsContent>
+             <TabsContent value="transactions" className="space-y-6">
+                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <IncomeManager firestore={firestore} user={userProfile} currency={currency} />
+                    <ExpenseManager firestore={firestore} user={userProfile} currency={currency} />
+                </div>
+             </TabsContent>
+        </Tabs>
     )
 }
 
