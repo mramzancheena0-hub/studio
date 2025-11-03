@@ -83,4 +83,12 @@ export type Expense = {
     addedByName: string;
 };
 
-    
+export type Income = {
+    id: string;
+    title: string;
+    amount: number;
+    category: "Project" | "Sales" | "Services" | "Other";
+    date: string;
+    addedBy: string;
+    addedByName: string;
+};
