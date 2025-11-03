@@ -199,9 +199,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
-          <div className="flex items-center gap-2">
-            <Briefcase className="w-8 h-8 text-primary" />
-            <h1 className="text-xl font-semibold">Fine Web Dev</h1>
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-2">
+              <Briefcase className="w-8 h-8 text-primary" />
+              <h1 className="text-xl font-semibold group-data-[collapsible=icon]:hidden">Fine Web Dev</h1>
+            </div>
+            <SidebarTrigger className="hidden md:flex group-data-[collapsible=icon]:hidden" />
           </div>
         </SidebarHeader>
         <SidebarContent>
@@ -233,7 +236,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                         <UserIcon />
                       </AvatarFallback>
                     </Avatar>
-                  <div className="flex flex-col overflow-hidden">
+                  <div className="flex-col overflow-hidden group-data-[collapsible=icon]:hidden">
                     <span className="truncate font-semibold">
                       {userProfile.name || 'User'}
                     </span>
