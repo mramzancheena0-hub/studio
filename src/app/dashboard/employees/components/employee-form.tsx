@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -154,6 +153,12 @@ export function EmployeeForm({
     
     form.setValue('cnic', formattedValue);
   };
+  
+  const handleContactChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    const numericValue = value.replace(/[^\d+]/g, '');
+    form.setValue('contact', numericValue);
+  }
 
   const onSubmit = async (values: EmployeeFormValues) => {
     if (!firestore) return;
@@ -330,7 +335,7 @@ export function EmployeeForm({
                     <FormItem>
                     <FormLabel>Contact Number</FormLabel>
                     <FormControl>
-                        <Input placeholder="+1 234 567 890" {...field} />
+                        <Input placeholder="+923001234567" {...field} onChange={handleContactChange} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
@@ -424,5 +429,3 @@ export function EmployeeForm({
     </Dialog>
   );
 }
-
-    
