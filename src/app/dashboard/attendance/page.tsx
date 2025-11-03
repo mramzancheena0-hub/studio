@@ -11,8 +11,10 @@ import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBl
 import { collection, query, where, doc, collectionGroup } from 'firebase/firestore';
 import type { Attendance, UserProfile } from '@/lib/types';
 import { format } from 'date-fns';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Mail } from 'lucide-react';
 import { useDoc } from '@/firebase/firestore/use-doc';
+import { sendEmailAction } from '@/app/actions';
+import { formatCurrency } from '@/lib/utils';
 
 const getBadgeVariant = (status: string) => {
     switch(status) {
@@ -33,6 +35,7 @@ export default function AttendancePage() {
     const { toast } = useToast();
     
     const [time, setTime] = useState(new Date());
+    const [isSendingReport, setIsSendingReport] = useState(false);
 
     const todayStr = format(new Date(), 'yyyy-MM-dd');
     
@@ -105,6 +108,62 @@ export default function AttendancePage() {
         });
     }
 
+    const handleEmailReport = async () => {
+        if (!userProfile || !teamAttendanceRecords) {
+            toast({ variant: 'destructive', title: 'Could not send report', description: 'User or attendance data is missing.' });
+            return;
+        }
+        setIsSendingReport(true);
+        const reportDate = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+        const reportHtml = `
+            <h2 style="font-family: sans-serif; color: #333;">Daily Attendance Report - ${reportDate}</h2>
+            <p style="font-family: sans-serif; color: #555;">Here is the team attendance summary for today.</p>
+            <table style="width: 100%; border-collapse: collapse; font-family: sans-serif;">
+                <thead>
+                    <tr style="border-bottom: 2px solid #eee; background-color: #f9f9f9;">
+                        <th style="padding: 12px; text-align: left;">Employee</th>
+                        <th style="padding: 12px; text-align: left;">Check-in</th>
+                        <th style="padding: 12px; text-align: left;">Check-out</th>
+                        <th style="padding: 12px; text-align: left;">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${teamAttendanceRecords.map(record => `
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 12px;">${record.employeeName}</td>
+                            <td style="padding: 12px;">${record.checkIn ? format(new Date(record.checkIn), 'p') : 'N/A'}</td>
+                            <td style="padding: 12px;">${record.checkOut ? format(new Date(record.checkOut), 'p') : 'N/A'}</td>
+                            <td style="padding: 12px;">${record.status}</td>
+                        </tr>
+                    `).join('')}
+                     ${teamAttendanceRecords.length === 0 ? `<tr><td colspan="4" style="padding: 12px; text-align: center; color: #888;">No attendance records for today.</td></tr>` : ''}
+                </tbody>
+            </table>
+            <p style="margin-top: 16px; font-size: 12px; color: #888;">This report was generated on ${new Date().toLocaleString()}.</p>
+        `;
+
+        const result = await sendEmailAction({
+            to: userProfile.email,
+            subject: `Daily Attendance Report for ${reportDate}`,
+            body: reportHtml
+        });
+
+        if (result.success) {
+            toast({
+                title: 'Report Sent',
+                description: `The attendance summary has been sent to ${userProfile.email}.`
+            });
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'Error Sending Report',
+                description: 'Could not send the email. Please try again.'
+            });
+        }
+        setIsSendingReport(false);
+    };
+
     const canViewTeamLog = userProfile && ['Admin', 'HR', 'Team Leader'].includes(userProfile.role);
 
     return (
@@ -154,8 +213,16 @@ export default function AttendancePage() {
             {!isProfileLoading && canViewTeamLog && (
                  <Card>
                     <CardHeader>
-                        <CardTitle>Team Attendance Log</CardTitle>
-                        <CardDescription>Today's attendance report for your team.</CardDescription>
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <div>
+                                <CardTitle>Team Attendance Log</CardTitle>
+                                <CardDescription>Today's attendance report for your team.</CardDescription>
+                            </div>
+                             <Button onClick={handleEmailReport} disabled={isSendingReport} size="sm">
+                                {isSendingReport ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}
+                                Email Daily Report
+                            </Button>
+                        </div>
                     </CardHeader>
                     <CardContent>
                         <Table>
@@ -202,3 +269,5 @@ export default function AttendancePage() {
         </div>
     )
 }
+
+    
