@@ -3,25 +3,28 @@
 
 import { generatePerformanceSummary, type PerformanceSummaryInput } from "@/ai/flows/generate-performance-summary";
 import { sendEmail, type EmailInput } from "@/ai/flows/send-email-flow";
-import { reauthenticateWithCredential, EmailAuthProvider, updatePassword, sendPasswordResetEmail as firebaseSendPasswordResetEmail, getAuth } from "firebase/auth";
+import { sendPasswordResetEmail as firebaseSendPasswordResetEmail, getAuth } from "firebase/auth";
 import { doc, setDoc, getFirestore } from "firebase/firestore";
 import { getApps, initializeApp, getApp } from 'firebase/app';
 import { firebaseConfig } from "@/firebase/config";
 
 // Helper to get server-side Firebase services
 function getAdminFirebaseServices() {
-    if (!getApps().length) {
+    // Check if the admin app is already initialized
+    if (!getApps().some(app => app.name === 'admin-app')) {
+        const adminApp = initializeApp(firebaseConfig, "admin-app");
         return {
-            app: initializeApp(firebaseConfig, "admin-app"),
-            auth: getAuth(initializeApp(firebaseConfig, "admin-app-auth")),
-            firestore: getFirestore(initializeApp(firebaseConfig, "admin-app-firestore"))
-        }
+            app: adminApp,
+            auth: getAuth(adminApp),
+            firestore: getFirestore(adminApp)
+        };
     }
-    const app = getApp("admin-app");
+    
+    const adminApp = getApp("admin-app");
     return {
-        app,
-        auth: getAuth(app),
-        firestore: getFirestore(app)
+        app: adminApp,
+        auth: getAuth(adminApp),
+        firestore: getFirestore(adminApp)
     };
 }
 
@@ -91,3 +94,4 @@ export async function createEmployeeUser(uid: string, employeeData: any) {
         return { success: false, error: "Failed to save employee data to the database." };
     }
 }
+

@@ -61,10 +61,10 @@ const employeeFormSchema = z.object({
   password: z.string().optional(),
   confirmPassword: z.string().optional(),
 }).refine((data) => {
-    if (!data.password && !data.confirmPassword) {
-        return true; // Passwords are not required for editing
+    if (data.password || data.confirmPassword) {
+        return data.password === data.confirmPassword;
     }
-    return data.password === data.confirmPassword;
+    return true; // Passwords are not required for editing, so no validation needed
 }, {
   message: "Passwords don't match",
   path: ['confirmPassword'],
@@ -118,6 +118,7 @@ export function EmployeeForm({
         });
         setAvatarPreview(employee.avatar);
       } else {
+        const randomAvatar = `https://picsum.photos/seed/${Math.random()}/150/150`;
         form.reset({
           name: '',
           email: '',
@@ -127,11 +128,11 @@ export function EmployeeForm({
           joiningDate: new Date(),
           cnic: '',
           contact: '',
-          avatar: `https://picsum.photos/seed/${Math.random()}/150/150`,
+          avatar: randomAvatar,
           password: '',
           confirmPassword: '',
         });
-        setAvatarPreview(null);
+        setAvatarPreview(randomAvatar);
       }
     }
   }, [employee, form, isOpen]);
@@ -174,23 +175,18 @@ export function EmployeeForm({
   
   const handleContactChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let value = e.target.value.replace(/[^\d+]/g, '');
-    if (value.startsWith('92')) {
-        value = '0' + value.substring(2);
-    }
-    if (!value.startsWith('+92') && value.length > 0) {
-        if(value.startsWith('0')) {
-            value = '+92' + value.substring(1);
-        } else {
-            value = '+92' + value;
-        }
-    }
 
-    let formattedValue = value.substring(0,3);
-    if (value.length > 3) {
-      formattedValue += ' ' + value.substring(3, 6);
+    if (value.length > 0 && !value.startsWith('+')) {
+        value = '+' + value;
     }
-    if (value.length > 6) {
-      formattedValue += '-' + value.substring(6, 13);
+    
+    if (value.length > 13) value = value.slice(0, 13);
+
+    let formattedValue = value;
+    if (value.length > 3 && value.length <= 6) {
+        formattedValue = `${value.slice(0,3)} ${value.slice(3)}`;
+    } else if (value.length > 6) {
+        formattedValue = `${value.slice(0,3)} ${value.slice(3,6)}-${value.slice(6)}`;
     }
 
     form.setValue('contact', formattedValue);
@@ -219,6 +215,15 @@ export function EmployeeForm({
         // This is an existing employee, just update their data in Firestore.
         const employeeRef = doc(firestore, 'employees', employee.id);
         setDocumentNonBlocking(employeeRef, employeeData, { merge: true });
+        
+        const userRef = doc(firestore, 'users', employee.id);
+        setDocumentNonBlocking(userRef, { 
+            name: employeeData.name, 
+            email: employeeData.email,
+            avatar: employeeData.avatar,
+            role: employeeData.role
+        }, { merge: true });
+        
         toast({
           title: 'Employee Updated',
           description: `${values.name}'s profile has been updated.`,
@@ -233,6 +238,7 @@ export function EmployeeForm({
         }
 
         try {
+          // Use the main app's auth instance for user creation on the client
           const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
           const user = userCredential.user;
 
@@ -246,7 +252,7 @@ export function EmployeeForm({
               });
               onOpenChange(false);
           } else {
-              // This might happen if Firestore rules fail, though unlikely here.
+              // This might happen if Firestore rules fail on the server action.
               toast({
                   variant: 'destructive',
                   title: 'Failed to Save Employee Data',
