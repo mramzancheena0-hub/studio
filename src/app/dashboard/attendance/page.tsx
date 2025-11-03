@@ -7,9 +7,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, Timestamp, doc, addDoc, collectionGroup, Query } from 'firebase/firestore';
-import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useUser, useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { collection, query, where, doc, collectionGroup } from 'firebase/firestore';
 import type { Attendance, UserProfile } from '@/lib/types';
 import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
@@ -60,7 +59,7 @@ export default function AttendancePage() {
             return null;
         }
         return query(collectionGroup(firestore, 'attendanceRecords'), where("date", "==", todayStr));
-    }, [firestore, userProfile]);
+    }, [firestore, userProfile, todayStr]);
 
     const { data: teamAttendanceRecords, isLoading: isTeamAttendanceLoading } = useCollection<Attendance>(teamAttendanceQuery);
 
