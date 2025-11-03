@@ -3,7 +3,7 @@
 
 import * as React from 'react';
 import { collection, collectionGroup, Firestore } from 'firebase/firestore';
-import { Banknote, FileDigit, Landmark, Users } from 'lucide-react';
+import { Banknote, FileDigit, Landmark, Users, DollarSign } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import type { Employee, Salary, UserProfile } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
