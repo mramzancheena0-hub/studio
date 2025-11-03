@@ -4,13 +4,16 @@
 import * as React from 'react';
 import { collection, collectionGroup, Firestore } from 'firebase/firestore';
 import { Banknote, FileDigit, Landmark, Users, DollarSign } from 'lucide-react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import type { Employee, Salary, UserProfile } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import DepartmentPieChart from './components/department-pie-chart';
 import SalaryLineChart from './components/salary-line-chart';
+import BudgetPlanner from './components/budget-planner';
+import { useDoc } from '@/firebase/firestore/use-doc';
+import { doc } from 'firebase/firestore';
 
 const formatCurrency = (amount: number | null | undefined) => {
     if (amount === null || amount === undefined) {
@@ -231,6 +234,8 @@ const FinanceDashboardContent = ({ firestore }: { firestore: Firestore }) => {
                     </CardContent>
                 </Card>
             </div>
+
+             <BudgetPlanner firestore={firestore} employees={employees} salaries={salaries} />
         </div>
     )
 }
@@ -238,6 +243,15 @@ const FinanceDashboardContent = ({ firestore }: { firestore: Firestore }) => {
 
 export default function FinancePage() {
     const firestore = useFirestore();
+    const { user } = useUser();
+    
+    const userProfileRef = useMemoFirebase(
+      () => (user ? doc(firestore, 'users', user.uid) : null),
+      [firestore, user]
+    );
+    const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+
+    const canView = !isProfileLoading && userProfile && ['Admin', 'HR'].includes(userProfile.role);
     
     return (
       <div className="space-y-6">
@@ -251,10 +265,19 @@ export default function FinancePage() {
             </div>
         </div>
         
-        {firestore ? (
+        {isProfileLoading ? (
+            <Skeleton className="h-[600px] w-full" />
+        ) : canView && firestore ? (
           <FinanceDashboardContent firestore={firestore} />
         ) : (
-            <Skeleton className="h-[600px] w-full" />
+            <Card>
+                <CardHeader>
+                    <CardTitle>Access Denied</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p>You do not have permission to view this page.</p>
+                </CardContent>
+            </Card>
         )}
       </div>
     );

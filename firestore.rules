@@ -53,6 +53,11 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    match /budgets/{budgetId} {
+      allow read: if isOneOfRoles(['Admin', 'HR']);
+      allow write: if isAdmin();
+    }
+
     match /users/{userId}/attendanceRecords/{attendanceRecordId} {
       allow get: if isOwner(userId) || isOneOfRoles(['Admin', 'HR', 'Team Leader']);
       allow list: if isOwner(userId);

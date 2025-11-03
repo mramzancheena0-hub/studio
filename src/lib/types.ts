@@ -64,4 +64,12 @@ export type Salary = {
   bonuses?: number;
   deductions?: number;
 };
+
+export type Budget = {
+    id: string;
+    departmentName: string;
+    allocatedAmount: number;
+    year: number;
+    month: number;
+};
     
