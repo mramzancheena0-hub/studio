@@ -3,9 +3,10 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore, initializeFirestore, enableIndexedDbPersistence, CACHE_SIZE_UNLIMITED } from 'firebase/firestore'
+import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore'
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
+let persistenceEnabled = false;
 export function initializeFirebase() {
   if (!getApps().length) {
     // Important! initializeApp() is called without any arguments because Firebase App Hosting
@@ -33,24 +34,24 @@ export function initializeFirebase() {
 }
 
 export function getSdks(firebaseApp: FirebaseApp) {
-  const firestore = initializeFirestore(firebaseApp, {
-    cacheSizeBytes: CACHE_SIZE_UNLIMITED,
-  });
-  try {
-    enableIndexedDbPersistence(firestore).catch((err) => {
+  const firestore = getFirestore(firebaseApp);
+  if (!persistenceEnabled) {
+    try {
+      enableIndexedDbPersistence(firestore);
+      persistenceEnabled = true;
+    } catch (err: any) {
         if (err.code == 'failed-precondition') {
-            console.warn(
-                'Firestore persistence failed. This is likely due to multiple tabs open. Offline functionality will be limited.'
-            );
+            // Multiple tabs open, persistence can only be enabled
+            // in one tab at a time.
+            console.warn('Firestore persistence failed to enable. Multiple tabs open?');
         } else if (err.code == 'unimplemented') {
-            console.warn(
-                'The current browser does not support all of the features required to enable persistence.'
-            );
+            // The current browser does not support all of the
+            // features required to enable persistence
+            console.warn('Firestore persistence is not available in this browser.');
         }
-    });
-  } catch (err) {
-      console.error("Error enabling Firestore persistence:", err)
+    }
   }
+
 
   return {
     firebaseApp,
