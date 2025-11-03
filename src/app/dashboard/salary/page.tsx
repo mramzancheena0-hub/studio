@@ -34,17 +34,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase';
-import type { Employee, Salary } from '@/lib/types';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import type { Employee, Salary, UserProfile } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { sendEmailAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { formatCurrency } from '@/lib/utils';
+import { useDoc } from '@/firebase/firestore/use-doc';
 
 function SalaryTable({ firestore }: { firestore: Firestore }) {
   const { toast } = useToast();
   const [isSendingEmails, setIsSendingEmails] = React.useState(false);
   const [isGenerating, setIsGenerating] = React.useState(false);
+  const { user } = useUser();
+
+  const userProfileRef = useMemoFirebase(
+    () => (user ? doc(firestore, 'users', user.uid) : null),
+    [firestore, user]
+  );
+  const { data: userProfile } = useDoc<UserProfile>(userProfileRef);
 
   const employeesRef = useMemoFirebase(
     () => collection(firestore, 'employees'),
@@ -52,8 +60,8 @@ function SalaryTable({ firestore }: { firestore: Firestore }) {
   );
   
   const salaryRef = useMemoFirebase(
-    () => collectionGroup(firestore, 'salarySlips'),
-    [firestore]
+    () => (firestore && userProfile && ['Admin', 'HR'].includes(userProfile.role)) ? collectionGroup(firestore, 'salarySlips') : null,
+    [firestore, userProfile]
   );
 
   const { data: employees, isLoading: isLoadingEmployees } = useCollection<Employee>(employeesRef);
@@ -70,24 +78,29 @@ function SalaryTable({ firestore }: { firestore: Firestore }) {
     toast({ title: 'Generating Payslips', description: 'Please wait...' });
 
     try {
-      const activeEmployees = employees.filter(e => e.status === 'Active');
+      const activeEmployees = employees.filter(e => e.status === 'Active' && e.hourlyRate && e.hourlyRate > 0);
       const batch = writeBatch(firestore);
       const today = new Date();
       
       for (const employee of activeEmployees) {
         // This is a simplification. In a real app, you'd have a user mapping.
-        // Assuming employee.id is the same as the user.uid for simplicity.
+        // We need a robust way to map employee records to auth user UIDs.
+        // For this demo, we'll assume we can find a user with a matching email.
+        // A more robust system would store the auth UID on the employee document.
         const userUid = employee.id; 
-        const salarySlipRef = doc(collection(firestore, 'users', userUid, 'salarySlips'));
         
-        const newSlip: Omit<Salary, 'id'> = {
-          employeeId: employee.id,
-          date: today.toISOString(),
-          basePay: employee.hourlyRate ? employee.hourlyRate * 160 : 5000, // Example default
-          bonuses: 0,
-          deductions: 0,
-        };
-        batch.set(salarySlipRef, {...newSlip, id: salarySlipRef.id});
+        if (userUid) {
+            const salarySlipRef = doc(collection(firestore, 'users', userUid, 'salarySlips'));
+            
+            const newSlip: Omit<Salary, 'id'> = {
+              employeeId: employee.id,
+              date: today.toISOString(),
+              basePay: employee.hourlyRate ? employee.hourlyRate * 160 : 5000, // Example default
+              bonuses: 0,
+              deductions: 0,
+            };
+            batch.set(salarySlipRef, {...newSlip, id: salarySlipRef.id});
+        }
       }
 
       await batch.commit();
