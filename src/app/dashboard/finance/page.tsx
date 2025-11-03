@@ -211,7 +211,8 @@ const FinanceDashboardContent = ({
                         </Card>
                     ))}
                 </div>
-                <div className="pt-4">
+                <div className="pt-4 grid grid-cols-1 lg:grid-cols-3 gap-6">
+                     <Skeleton className="h-[400px] w-full lg:col-span-2" />
                      <Skeleton className="h-[400px] w-full" />
                 </div>
             </div>
@@ -237,7 +238,7 @@ const FinanceDashboardContent = ({
                     <CardContent>
                     <div className="text-2xl font-bold">{formatCurrency(totalIncome, 'PKR')}</div>
                     <p className="text-xs text-muted-foreground">
-                        Total revenue recorded (USD converted)
+                        Total revenue recorded
                     </p>
                     </CardContent>
                 </Card>
@@ -377,8 +378,27 @@ export default function FinancePage() {
             </div>
         </div>
         
-        {isLoading ? (
-            <Skeleton className="h-[600px] w-full" />
+        {isLoading && !userProfile ? (
+            <div className="space-y-6">
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    {[...Array(4)].map((_, i) => (
+                        <Card key={i}>
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                <Skeleton className="h-5 w-24" />
+                                <Skeleton className="h-4 w-4" />
+                            </CardHeader>
+                            <CardContent>
+                                <Skeleton className="h-8 w-32" />
+                                <Skeleton className="h-4 w-40 mt-1" />
+                            </CardContent>
+                        </Card>
+                    ))}
+                </div>
+                <div className="pt-4 grid grid-cols-1 lg:grid-cols-3 gap-6">
+                     <Skeleton className="h-[400px] w-full lg:col-span-2" />
+                     <Skeleton className="h-[400px] w-full" />
+                </div>
+            </div>
         ) : canView && firestore && userProfile ? (
           <FinanceDashboardContent 
             firestore={firestore} 
@@ -402,5 +422,3 @@ export default function FinancePage() {
       </div>
     );
 }
-
-    

@@ -9,9 +9,6 @@ import {
   Firestore,
   writeBatch,
   doc,
-  query,
-  where,
-  getDocs,
 } from 'firebase/firestore';
 
 import { Button } from "@/components/ui/button"
@@ -37,7 +34,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase';
 import type { Employee, Salary } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { sendEmailAction } from '@/app/actions';
@@ -76,23 +73,21 @@ function SalaryTable({ firestore }: { firestore: Firestore }) {
       const activeEmployees = employees.filter(e => e.status === 'Active');
       const batch = writeBatch(firestore);
       const today = new Date();
-      const dateStr = today.toISOString().split('T')[0]; // YYYY-MM-DD
-
+      
       for (const employee of activeEmployees) {
         // This is a simplification. In a real app, you'd have a user mapping.
         // Assuming employee.id is the same as the user.uid for simplicity.
         const userUid = employee.id; 
         const salarySlipRef = doc(collection(firestore, 'users', userUid, 'salarySlips'));
         
-        const newSlip: Salary = {
-          id: salarySlipRef.id,
+        const newSlip: Omit<Salary, 'id'> = {
           employeeId: employee.id,
           date: today.toISOString(),
-          basePay: 5000, // Example default
+          basePay: employee.hourlyRate ? employee.hourlyRate * 160 : 5000, // Example default
           bonuses: 0,
           deductions: 0,
         };
-        batch.set(salarySlipRef, newSlip);
+        batch.set(salarySlipRef, {...newSlip, id: salarySlipRef.id});
       }
 
       await batch.commit();
@@ -143,10 +138,10 @@ function SalaryTable({ firestore }: { firestore: Firestore }) {
             <p>Hi ${employee.name},</p>
             <p>Here is your salary slip for ${new Date(salary.date).toLocaleString('default', { month: 'long', year: 'numeric' })}.</p>
             <ul>
-              <li>Base Salary: ${formatCurrency(salary.basePay)}</li>
-              <li>Bonuses: ${formatCurrency(salary.bonuses)}</li>
-              <li>Deductions: ${formatCurrency(salary.deductions)}</li>
-              <li><strong>Net Salary: ${formatCurrency(netSalary)}</strong></li>
+              <li>Base Salary: ${formatCurrency(salary.basePay, 'PKR')}</li>
+              <li>Bonuses: ${formatCurrency(salary.bonuses, 'PKR')}</li>
+              <li>Deductions: ${formatCurrency(salary.deductions, 'PKR')}</li>
+              <li><strong>Net Salary: ${formatCurrency(netSalary, 'PKR')}</strong></li>
             </ul>
             <p>Thanks,<br/>The HR Team</p>
           `
@@ -202,9 +197,12 @@ function SalaryTable({ firestore }: { firestore: Firestore }) {
             {isLoading ? (
                 [...Array(5)].map((_, i) => (
                     <TableRow key={i}>
-                        <TableCell colSpan={6}>
-                            <Skeleton className="h-8 w-full" />
-                        </TableCell>
+                        <TableCell className="font-medium"><Skeleton className="h-5 w-32" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                        <TableCell className="text-right"><Skeleton className="h-5 w-28 ml-auto" /></TableCell>
+                        <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
                     </TableRow>
                 ))
             ) : salaryData && employees && salaryData.length > 0 ? (
@@ -217,10 +215,10 @@ function SalaryTable({ firestore }: { firestore: Firestore }) {
                 return (
                     <TableRow key={salary.id}>
                     <TableCell className="font-medium">{employee.name}</TableCell>
-                    <TableCell>{formatCurrency(salary.basePay)}</TableCell>
-                    <TableCell>{formatCurrency(salary.bonuses)}</TableCell>
-                    <TableCell>{formatCurrency(salary.deductions)}</TableCell>
-                    <TableCell className="text-right font-semibold">{formatCurrency(netSalary)}</TableCell>
+                    <TableCell>{formatCurrency(salary.basePay, 'PKR')}</TableCell>
+                    <TableCell>{formatCurrency(salary.bonuses, 'PKR')}</TableCell>
+                    <TableCell>{formatCurrency(salary.deductions, 'PKR')}</TableCell>
+                    <TableCell className="text-right font-semibold">{formatCurrency(netSalary, 'PKR')}</TableCell>
                     <TableCell className="text-right">
                         <DropdownMenu>
                         <DropdownMenuTrigger asChild>
