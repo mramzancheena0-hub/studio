@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -14,6 +15,7 @@ import BudgetPlanner from './components/budget-planner';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { doc } from 'firebase/firestore';
 import FinanceCalculator from './components/finance-calculator';
+import ExpenseManager from './components/expense-manager';
 
 const formatCurrency = (amount: number | null | undefined) => {
     if (amount === null || amount === undefined) {
@@ -28,7 +30,7 @@ const formatCurrency = (amount: number | null | undefined) => {
     }).format(amount);
 };
 
-const FinanceDashboardContent = ({ firestore, employees, salaries, isLoading }: { firestore: Firestore, employees: Employee[] | null, salaries: Salary[] | null, isLoading: boolean }) => {
+const FinanceDashboardContent = ({ firestore, employees, salaries, isLoading, userProfile }: { firestore: Firestore, employees: Employee[] | null, salaries: Salary[] | null, isLoading: boolean, userProfile: UserProfile }) => {
   
     const {
       totalSalary,
@@ -230,6 +232,9 @@ const FinanceDashboardContent = ({ firestore, employees, salaries, isLoading }: 
                     <FinanceCalculator firestore={firestore} employees={employees} salaries={salaries} />
                 </div>
             </div>
+             <div className="pt-6">
+              <ExpenseManager firestore={firestore} user={userProfile} />
+            </div>
         </div>
     )
 }
@@ -274,8 +279,8 @@ export default function FinancePage() {
         
         {isLoading ? (
             <Skeleton className="h-[600px] w-full" />
-        ) : canView && firestore ? (
-          <FinanceDashboardContent firestore={firestore} employees={employees} salaries={salaries} isLoading={isLoading} />
+        ) : canView && firestore && userProfile ? (
+          <FinanceDashboardContent firestore={firestore} employees={employees} salaries={salaries} isLoading={isLoading} userProfile={userProfile} />
         ) : (
             <Card>
                 <CardHeader>
@@ -289,3 +294,5 @@ export default function FinancePage() {
       </div>
     );
 }
+
+    

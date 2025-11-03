@@ -72,4 +72,15 @@ export type Budget = {
     year: number;
     month: number;
 };
+
+export type Expense = {
+    id: string;
+    title: string;
+    amount: number;
+    category: "Utilities" | "Rent" | "Software" | "Marketing" | "Travel" | "Other";
+    date: string;
+    addedBy: string;
+    addedByName: string;
+};
+
     

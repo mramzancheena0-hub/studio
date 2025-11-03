@@ -58,6 +58,10 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /expenses/{expenseId} {
+      allow read, write: if isOneOfRoles(['Admin', 'HR']);
+    }
+
     match /users/{userId}/attendanceRecords/{attendanceRecordId} {
       allow get: if isOwner(userId) || isOneOfRoles(['Admin', 'HR', 'Team Leader']);
       allow list: if isOwner(userId);
@@ -90,3 +94,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
