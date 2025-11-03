@@ -10,17 +10,23 @@ import { useToast } from "@/hooks/use-toast";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, Timestamp, doc, addDoc, collectionGroup, Query } from 'firebase/firestore';
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import type { Attendance } from '@/lib/types';
+import type { Attendance, UserProfile } from '@/lib/types';
 import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
+import { useDoc } from '@/firebase/firestore/use-doc';
 
-function TeamAttendanceLog() {
+type TeamAttendanceLogProps = {
+    role: UserProfile['role'];
+};
+
+function TeamAttendanceLog({ role }: TeamAttendanceLogProps) {
     const firestore = useFirestore();
     const todayStr = format(new Date(), 'yyyy-MM-dd');
 
-    const teamAttendanceQuery = useMemoFirebase(() => 
-        query(collectionGroup(firestore, 'attendanceRecords'), where("date", "==", todayStr))
-    , [firestore, todayStr]);
+    const teamAttendanceQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collectionGroup(firestore, 'attendanceRecords'), where("date", "==", todayStr));
+    }, [firestore, todayStr]);
 
     const { data: teamAttendanceRecords, isLoading: teamIsLoading } = useCollection<Attendance>(teamAttendanceQuery);
 
@@ -35,6 +41,10 @@ function TeamAttendanceLog() {
             default:
                 return 'outline'
         }
+    }
+
+    if (!['Admin', 'HR', 'Team Leader'].includes(role)) {
+        return null;
     }
 
     return (
@@ -95,6 +105,12 @@ export default function AttendancePage() {
     const [time, setTime] = useState(new Date());
 
     const todayStr = format(new Date(), 'yyyy-MM-dd');
+    
+    const userProfileRef = useMemoFirebase(
+      () => (user ? doc(firestore, 'users', user.uid) : null),
+      [firestore, user]
+    );
+    const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
     const userAttendanceCollectionRef = useMemoFirebase(() => 
         user && firestore ? collection(firestore, 'users', user.uid, 'attendanceRecords') : null
@@ -123,7 +139,7 @@ export default function AttendancePage() {
             checkOut: null,
             status: 'Present',
             employeeId: user.uid,
-            employeeName: user.displayName || 'Unknown User'
+            employeeName: user.displayName || userProfile?.name || 'Unknown User'
         };
 
         try {
@@ -200,9 +216,8 @@ export default function AttendancePage() {
                     )}
                 </CardContent>
             </Card>
-
-            {firestore && <TeamAttendanceLog />}
-
+            
+            {!isProfileLoading && userProfile && <TeamAttendanceLog role={userProfile.role} />}
         </div>
     )
 }
