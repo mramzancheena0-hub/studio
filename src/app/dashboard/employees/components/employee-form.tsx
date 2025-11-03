@@ -136,6 +136,25 @@ export function EmployeeForm({
     }
   };
 
+  const handleCnicChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let value = e.target.value.replace(/[^\d]/g, '');
+    if (value.length > 13) value = value.slice(0, 13);
+    
+    let formattedValue = '';
+    if (value.length > 5) {
+        formattedValue += value.substring(0, 5) + '-';
+        if (value.length > 12) {
+            formattedValue += value.substring(5, 12) + '-' + value.substring(12);
+        } else {
+            formattedValue += value.substring(5);
+        }
+    } else {
+        formattedValue = value;
+    }
+    
+    form.setValue('cnic', formattedValue);
+  };
+
   const onSubmit = async (values: EmployeeFormValues) => {
     if (!firestore) return;
     setIsSubmitting(true);
@@ -287,17 +306,22 @@ export function EmployeeForm({
                 )}
                 />
                 <FormField
-                control={form.control}
-                name="cnic"
-                render={({ field }) => (
+                  control={form.control}
+                  name="cnic"
+                  render={({ field }) => (
                     <FormItem>
-                    <FormLabel>CNIC</FormLabel>
-                    <FormControl>
-                        <Input placeholder="12345-1234567-1" {...field} />
-                    </FormControl>
-                    <FormMessage />
+                      <FormLabel>CNIC</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="12345-1234567-1"
+                          {...field}
+                          onChange={handleCnicChange}
+                          maxLength={15}
+                        />
+                      </FormControl>
+                      <FormMessage />
                     </FormItem>
-                )}
+                  )}
                 />
                 <FormField
                 control={form.control}
