@@ -17,6 +17,7 @@ import {
   Bell,
   LogOut,
   User as UserIcon,
+  Banknote,
 } from 'lucide-react';
 import Image from 'next/image';
 import {
@@ -71,6 +72,7 @@ const allNavItems = [
   { href: '/dashboard/leaves', icon: CalendarOff, label: 'Leaves', roles: ['Admin', 'HR', 'Team Leader', 'Employee'] },
   { href: '/dashboard/performance', icon: BarChart2, label: 'Performance', roles: ['Admin', 'HR', 'Team Leader'] },
   { href: '/dashboard/salary', icon: DollarSign, label: 'Salary', roles: ['Admin', 'HR'] },
+  { href: '/dashboard/finance', icon: Banknote, label: 'Finance', roles: ['Admin', 'HR'] },
   { href: '/dashboard/content', icon: Folder, label: 'Content', roles: ['Admin', 'HR', 'IT Support'] },
 ];
 
