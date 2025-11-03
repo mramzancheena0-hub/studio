@@ -59,8 +59,9 @@ export type Leave = {
 export type Salary = {
   id: string;
   employeeId: string;
-  baseSalary: number;
-  bonus: number;
+  date: string;
+  basePay: number;
+  bonuses: number;
   deductions: number;
 };
     
