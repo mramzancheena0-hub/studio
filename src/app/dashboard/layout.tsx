@@ -18,6 +18,7 @@ import {
   LogOut,
   User as UserIcon,
   Banknote,
+  Image as ImageIcon,
 } from 'lucide-react';
 import Image from 'next/image';
 import {
@@ -52,7 +53,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { useUser, useFirestore, useAuth } from '@/firebase';
+import { useUser, useFirestore, useAuth, setDocumentNonBlocking } from '@/firebase';
 import { useEffect, useState, useMemo } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -60,6 +61,8 @@ import { signOut } from 'firebase/auth';
 import type { UserProfile } from '@/lib/types';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { useMemoFirebase } from '@/firebase/provider';
+import { placeholderImages } from '@/lib/placeholder-images';
+import { useToast } from '@/hooks/use-toast';
 
 type DashboardLayoutProps = {
   children: ReactNode;
@@ -82,6 +85,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const auth = useAuth();
+  const { toast } = useToast();
 
   const userProfileRef = useMemoFirebase(
     () => (user ? doc(firestore, 'users', user.uid) : null),
@@ -98,6 +102,28 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const handleLogout = async () => {
     await signOut(auth);
     router.push('/login');
+  };
+
+  const handleChangePicture = () => {
+    if (!user || !userProfile || !firestore) return;
+
+    const currentAvatarIndex = placeholderImages.findIndex(p => p.imageUrl === userProfile.avatar);
+    let newAvatarIndex = Math.floor(Math.random() * placeholderImages.length);
+
+    // Ensure we get a different picture
+    while (newAvatarIndex === currentAvatarIndex) {
+      newAvatarIndex = Math.floor(Math.random() * placeholderImages.length);
+    }
+    
+    const newAvatarUrl = placeholderImages[newAvatarIndex].imageUrl;
+
+    const profileRef = doc(firestore, 'users', user.uid);
+    setDocumentNonBlocking(profileRef, { avatar: newAvatarUrl }, { merge: true });
+
+    toast({
+      title: 'Profile Picture Updated',
+      description: 'Your new avatar has been set.',
+    });
   };
 
   const navItems = useMemo(() => {
@@ -191,6 +217,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               >
                 <DropdownMenuLabel>My Account</DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleChangePicture}>
+                  <ImageIcon className="mr-2 h-4 w-4" />
+                  Change Picture
+                </DropdownMenuItem>
                 <DropdownMenuItem>Settings</DropdownMenuItem>
                 <DropdownMenuItem>Support</DropdownMenuItem>
                 <DropdownMenuSeparator />
