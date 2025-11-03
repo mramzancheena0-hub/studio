@@ -80,6 +80,10 @@
         "contact": {
           "type": "string",
           "description": "The employee's contact phone number."
+        },
+        "hourlyRate": {
+          "type": "number",
+          "description": "The employee's hourly rate for calculating payroll deductions."
         }
       },
       "required": [

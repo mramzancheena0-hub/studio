@@ -17,6 +17,7 @@ export type Employee = {
   joiningDate: string;
   cnic?: string;
   contact?: string;
+  hourlyRate?: number;
 };
 
 export type Attendance = {
@@ -42,8 +43,8 @@ export type Content = {
   type: 'PDF' | 'Image' | 'Video';
   category: 'Training' | 'Policy' | 'Notice' | 'FAQ';
   url: string;
-  uploadedAt: string;
-  version: number;
+  uploadDate: string;
+  version?: number;
 };
 
 export type Leave = {
