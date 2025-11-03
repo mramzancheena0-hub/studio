@@ -327,7 +327,7 @@ const FinanceDashboardContent = ({
 export default function FinancePage() {
     const firestore = useFirestore();
     const { user } = useUser();
-    const [currency, setCurrency] = React.useState<'USD' | 'PKR'>('USD');
+    const [currency, setCurrency] = React.useState<'USD' | 'PKR'>('PKR');
     
     const userProfileRef = useMemoFirebase(
       () => (user ? doc(firestore, 'users', user.uid) : null),
