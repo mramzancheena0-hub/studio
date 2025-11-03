@@ -1,8 +1,9 @@
+
 'use client';
 
 import * as React from 'react';
 import { collection, collectionGroup, Firestore, query } from 'firebase/firestore';
-import { Banknote, FileDigit, Landmark, Users, DollarSign, TrendingUp, Settings, Mail, FileText, TrendingDown } from 'lucide-react';
+import { Banknote, FileDigit, Landmark, TrendingDown, TrendingUp, Mail, FileText } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import type { Employee, Salary, UserProfile, Expense, Income } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
@@ -167,8 +168,9 @@ const FinanceDashboardContent = ({
         });
         
         const otherExpensesValue = expenses.reduce((acc, expense) => acc + expense.amount, 0);
-        // A simple conversion for demo, assuming USD incomes are at a 280 rate
+        
         const totalIncomeValue = incomes.reduce((acc, income) => {
+            // A simple conversion for demo, assuming USD incomes are at a 280 rate
             if (income.currency === 'USD') {
                 return acc + (income.amount * 280);
             }
@@ -218,7 +220,7 @@ const FinanceDashboardContent = ({
 
     return (
         <Tabs defaultValue="overview" className="space-y-4">
-            <TabsList>
+            <TabsList className="grid w-full grid-cols-1 sm:w-auto sm:grid-cols-3">
                 <TabsTrigger value="overview">Overview</TabsTrigger>
                 <TabsTrigger value="payroll">Payroll Management</TabsTrigger>
                 <TabsTrigger value="transactions">Transactions</TabsTrigger>
@@ -281,8 +283,8 @@ const FinanceDashboardContent = ({
                 </Card>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <Card className="md:col-span-2">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <Card className="lg:col-span-3 xl:col-span-2">
                         <CardHeader>
                             <CardTitle>Salary vs Bonus</CardTitle>
                             <CardDescription>Monthly salary and bonus expenses.</CardDescription>
@@ -291,7 +293,7 @@ const FinanceDashboardContent = ({
                             <SalaryLineChart data={salaryVsBonusData} />
                         </CardContent>
                     </Card>
-                    <div className="grid grid-cols-1 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-1 gap-6">
                     <Card>
                         <CardHeader>
                             <CardTitle>Department-wise Payroll</CardTitle>
@@ -307,16 +309,16 @@ const FinanceDashboardContent = ({
             </TabsContent>
             <TabsContent value="payroll" className="space-y-6">
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div className="lg:col-span-2">
+                    <div className="lg:col-span-3 xl:col-span-2">
                         <BudgetPlanner firestore={firestore} employees={employees} salaries={salaries} />
                     </div>
-                    <div>
+                    <div className="lg:col-span-3 xl:col-span-1">
                         <FinanceCalculator firestore={firestore} employees={employees} salaries={salaries} />
                     </div>
                 </div>
             </TabsContent>
              <TabsContent value="transactions" className="space-y-6">
-                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                     <IncomeManager firestore={firestore} user={userProfile} />
                     <ExpenseManager firestore={firestore} user={userProfile} />
                 </div>
@@ -400,3 +402,5 @@ export default function FinancePage() {
       </div>
     );
 }
+
+    

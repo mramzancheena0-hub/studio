@@ -36,7 +36,7 @@ export default function PerformancePage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle>Team Performance</CardTitle>
@@ -44,7 +44,7 @@ export default function PerformancePage() {
               Average ratings for top-performing employees over the last 6 months.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pl-2">
             <PerformanceChart data={performanceDataForCharts} />
           </CardContent>
         </Card>
@@ -71,7 +71,7 @@ export default function PerformancePage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Employee</TableHead>
-                <TableHead>Date</TableHead>
+                <TableHead className="hidden sm:table-cell">Date</TableHead>
                 <TableHead>Rating</TableHead>
                 <TableHead className="w-[40%]">Notes</TableHead>
               </TableRow>
@@ -82,7 +82,7 @@ export default function PerformancePage() {
                   <TableCell className="font-medium">
                     {employees.find(e => e.id === review.employeeId)?.name}
                   </TableCell>
-                  <TableCell>{review.date}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{review.date}</TableCell>
                   <TableCell>{getRatingBadge(review.rating)}</TableCell>
                   <TableCell className="text-muted-foreground">{review.notes}</TableCell>
                 </TableRow>
@@ -94,3 +94,5 @@ export default function PerformancePage() {
     </div>
   );
 }
+
+    

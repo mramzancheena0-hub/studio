@@ -28,7 +28,7 @@ export default function DepartmentPieChart({ data }: DepartmentPieChartProps) {
     <div className="w-full">
       <ChartContainer
         config={{}}
-        className="mx-auto aspect-square h-[300px]"
+        className="mx-auto aspect-square h-[250px] sm:h-[300px]"
       >
         <PieChart>
           <Tooltip
@@ -56,3 +56,5 @@ export default function DepartmentPieChart({ data }: DepartmentPieChartProps) {
     </div>
   )
 }
+
+    

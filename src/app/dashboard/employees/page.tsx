@@ -101,8 +101,8 @@ function EmployeeTable({
             <TableHead>Employee</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="hidden md:table-cell">Department</TableHead>
-            <TableHead className="hidden md:table-cell">Role</TableHead>
-            <TableHead className="hidden md:table-cell">
+            <TableHead className="hidden lg:table-cell">Role</TableHead>
+            <TableHead className="hidden lg:table-cell">
               Joining Date
             </TableHead>
             {canManage && (
@@ -127,7 +127,7 @@ function EmployeeTable({
                   />
                   <div>
                     <div className="font-medium">{employee.name}</div>
-                    <div className="text-sm text-muted-foreground">
+                    <div className="text-sm text-muted-foreground truncate max-w-[150px] sm:max-w-none">
                       {employee.email}
                     </div>
                   </div>
@@ -150,10 +150,10 @@ function EmployeeTable({
               <TableCell className="hidden md:table-cell">
                 {employee.department}
               </TableCell>
-              <TableCell className="hidden md:table-cell">
+              <TableCell className="hidden lg:table-cell">
                 {employee.role}
               </TableCell>
-              <TableCell className="hidden md:table-cell">
+              <TableCell className="hidden lg:table-cell">
                 {new Date(employee.joiningDate).toLocaleDateString()}
               </TableCell>
               {canManage && (
@@ -282,7 +282,7 @@ export default function EmployeesPage() {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <CardTitle className="text-2xl">Employees</CardTitle>
               <CardDescription>
@@ -290,7 +290,7 @@ export default function EmployeesPage() {
               </CardDescription>
             </div>
             {canManage && (
-              <Button size="sm" className="gap-1" onClick={handleAddEmployee}>
+              <Button size="sm" className="gap-1 w-full sm:w-auto" onClick={handleAddEmployee}>
                 <PlusCircle className="h-3.5 w-3.5" />
                 <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
                   Add Employee
@@ -301,7 +301,7 @@ export default function EmployeesPage() {
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList>
+            <TabsList className="grid w-full grid-cols-3 sm:w-auto sm:inline-flex">
               <TabsTrigger value="all">All</TabsTrigger>
               <TabsTrigger value="active">Active</TabsTrigger>
               <TabsTrigger value="inactive">Inactive</TabsTrigger>
@@ -349,3 +349,5 @@ export default function EmployeesPage() {
     </div>
   );
 }
+
+    
